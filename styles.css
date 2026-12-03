@@ -423,11 +423,11 @@
 }
 .lifeline-dash .lifeline-chip {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   padding: 3px 10px;
   border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 999px;
+  border-radius: 6px;
   background: rgba(0, 0, 0, 0.42);
   backdrop-filter: blur(6px);
   font-size: 0.74em;
