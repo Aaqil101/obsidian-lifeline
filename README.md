@@ -108,7 +108,7 @@ Default layout. Folder names are configurable, as noted in each comment.
 95 - Notes/YouTube/                  # Output folder
 ├── Channels.md                      # the channels view (the entries sit here with views off)
 ├── Channels.data.md                 # the channel entries, while Views in notes is on
-├── Dashboard.md                     # opt-in home note (Dataview)
+├── Dashboard.md                     # opt-in home note, rendered natively
 ├── Watch Later.md                   # your watch-later substitute playlist
 ├── Watch Later.data.md              # its entries, while Views in notes is on
 ├── Liked Videos.md                  # opt-in: the thumbs-up list
@@ -125,7 +125,6 @@ Default layout. Folder names are configurable, as noted in each comment.
 └── banners/                         # Images folder: channel banners (Download mode)
 
 98 - Organize/Scripts/               # Script folder
-├── lifeline-dashboard.js            # draws Dashboard.md
 ├── lifeline-channels.js             # draws the Channels.md view (opt-in)
 ├── lifeline-playlists.js            # draws the playlist-note views (opt-in)
 ├── lifeline-watchlater.js           # draws the Watch Later.md view (opt-in)
@@ -137,8 +136,7 @@ Default layout. Folder names are configurable, as noted in each comment.
 ├── lifeline-playlists.css           # read by the playlist-note views (opt-in)
 ├── lifeline-watchlater.css          # read by the Watch Later.md view (opt-in)
 ├── lifeline-liked.css               # read by the Liked Videos.md view (opt-in)
-├── lifeline-liked-music.css         # read by the Liked Music.md view (opt-in)
-└── lifeline-dashboard.css           # read by Dashboard.md (opt-in)
+└── lifeline-liked-music.css         # read by the Liked Music.md view (opt-in)
 
 .obsidian/plugins/lifeline/
 ├── data.json                        # settings and collected playlist IDs (no secrets)
@@ -276,9 +274,16 @@ Dated fields are the playlist `date` and Watch Later `date`, `removed_on` on a r
 
 ## Dashboard note
 
-**Dashboard.md** is an opt-in home note, off by default. Turn it on under **Notes → Dashboard → Dashboard note**. It needs the community [Dataview](https://github.com/blacksmithgu/obsidian-dataview) plugin. Lifeline checks for Dataview and shows a notice if it's missing.
+The dashboard is opt-in. Under **Notes → Dashboard → Dashboard**, choose where it lives:
 
-The note holds frontmatter (`type`, `last_synced`, `channel_count`, `playlist_count`, `video_count`) and up to three `dv.view()` calls. There are no headings, because the hero carries the title. Each call runs `lifeline-dashboard.js` from the **Script folder**, which queries your synced notes live and draws floating panels over your theme:
+- **Off**: no dashboard.
+- **Note**: `Dashboard.md` at the top of the output folder. It is searchable, linkable, and queryable.
+- **Tab**: a workspace tab only. If `Dashboard.md` already exists, it becomes a short pointer note.
+- **Both**: the note and the tab.
+
+The dashboard no longer needs the community [Dataview](https://github.com/blacksmithgu/obsidian-dataview) plugin; Lifeline renders it itself. The tab opens from the dashboard ribbon icon or **Lifeline: Open dashboard**, follows the same live updates as the note, and reveals or opens note tabs for internal links instead of replacing the dashboard.
+
+When the mode includes the note, it holds frontmatter (`type`, `last_synced`, `channel_count`, `playlist_count`, `video_count`) and one `lifeline-dashboard` block. There are no headings, because the hero carries the title. Lifeline draws the panels natively from its own sync state, so an open dashboard follows a sync or a settings change without a manual refresh:
 
 - **Header:** a hero with the title, a status badge (**Synced**, **Synced with issues**, **Sync failed**, or **Never synced**), the last sync line with counts, and KPI chips for channels, playlists, videos, and **New since sync**. The first three chips open Channels.md or scroll to the playlists panel.
   - The hero shows the top four channel banners in a mosaic by default. Under **Dashboard → Hero banner**, you can pick one channel instead, and its banner fills the hero. **Banner crop** sets which part of a wide banner stays in view. Click a point on the preview, or focus it and use the arrow keys (Shift for bigger steps, Home to recenter). Both settings apply without a sync.
@@ -290,9 +295,7 @@ Four toggles under **Notes → Dashboard** turn each panel on or off: **New sinc
 
 Counts are formatted like YouTube (`109M`, `4.67K`). Hover a number to see the full value.
 
-The note and script refresh after every sync. You can also rewrite them on demand with the **Create dashboard note** command, **Refresh dashboard note**, or the refresh icon on the Dashboard sub-page. The script is regenerated each time, so hand edits to it are overwritten. Changing **Script folder** moves the script and deletes the old copy.
-
-If Dataview is disabled later, Lifeline keeps the frontmatter and replaces the sections with a warning callout. The dashboard makes no API calls of its own.
+The dashboard repaints after every sync, and section, limit, hero, and crop changes take effect immediately. In Note or Both mode, rewrite the note with **Create dashboard note**, **Refresh dashboard note**, or the refresh icon on the Dashboard sub-page. In Tab or Both mode, open the tab from the dashboard ribbon icon, **Lifeline: Open dashboard**, or the tab icon on the Dashboard sub-page. The dashboard makes no API calls of its own and writes no script or stylesheet into the vault. In Note and Both mode, its frontmatter stays queryable with Dataview like any other note.
 
 ## Views in notes
 
@@ -480,7 +483,8 @@ Source layout:
 - `src/syncLog.ts`: the sync log.
 - `src/markdown.ts`: note renderers, image fields, journal links, and output paths.
 - `src/blurredThumbnails.ts`: parsing for the blurred-thumbnail list.
-- `src/dashboard.ts` and `src/dashboardScript.ts`: Dashboard.md and `lifeline-dashboard.js`.
+- `src/dashboard.ts` and `src/dashboard/`: the native Dashboard.md note, its model, renderer, and block.
+- `src/dashboardScript.ts`: scripts-folder helpers still shared by the DataviewJS note views.
 - `src/noteViewsScript.ts`: the five note-view scripts and their stylesheets.
 - `src/systemPlaylists.ts`: the LL/LM system-list table shared by routing, fetching, and settings.
 - `src/collector.ts`, `src/playlistIds.ts`, `src/webviewCompat.ts`: saved-playlist collection.

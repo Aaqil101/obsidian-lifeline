@@ -1,25 +1,32 @@
 /**
- * Dashboard sub-page: the note toggle and the section checklist. The heading
- * carries a **Write dashboard note now** button.
+ * Dashboard sub-page: one Dashboard mode choice plus the section checklist.
+ * The heading shows only the actions the current mode allows: **Open dashboard
+ * tab** for Tab/Both and **Write dashboard note now** for Note/Both.
  *
- * The dashboard is native now, so the toggle no longer needs Dataview and the
- * section rows do not rewrite the note: the open block reads settings live and
- * repaints on the shared change signal.
+ * The dashboard is native now, so the mode no longer needs Dataview and the
+ * section rows do not rewrite the note: the open block and the optional tab
+ * read settings live and repaint on the shared change signal.
  *
  * The Script folder row deliberately lives in the Notes group rather than
  * here: that folder receives the five note-view scripts while those views are
- * on. The toggle description points at it so the page is still a route.
+ * on. The mode description points at it so the page is still a route.
  *
  * No reset button: the section defaults are one all-on state, not worth a
  * control.
  *
  * The Hero banner row and the Banner crop row do not rewrite the note: both
- * values are read live by the native block, so changing either takes effect on
- * the dashboard already on screen with no sync.
+ * values are read live by the native block and view, so changing either takes
+ * effect on the dashboard already on screen with no sync.
  */
 import { Setting } from 'obsidian';
-import { normalizeFolder, outputPaths } from '../markdown';
-import { writeDisabledDashboardNote } from '../sync';
+import { applyDashboardMode } from '../dashboard/apply';
+import {
+	DASHBOARD_MODE_OPTIONS,
+	dashboardIncludesNote,
+	dashboardIncludesTab,
+	normalizeDashboardMode,
+} from '../dashboard/mode';
+import { openDashboard } from '../dashboard/open';
 import { heroChannelSetting } from './channelPicker';
 import { heroFocusSetting } from './heroFocus';
 import { DASHBOARD_LIMIT_ROWS, DASHBOARD_ROWS } from './types';
@@ -30,34 +37,46 @@ export function renderDashboardPage(host: SettingsHost, containerEl: HTMLElement
 	const { settings } = plugin;
 
 	const card = group(containerEl, 'Dashboard', (heading) => {
-		heading.addExtraButton((button) =>
-			button
-				.setIcon('refresh-cw')
-				.setTooltip('Write dashboard note now')
-				.onClick(() => {
-					void plugin.createDashboard();
-				}),
-		);
+		if (dashboardIncludesTab(settings.dashboardMode)) {
+			heading.addExtraButton((button) =>
+				button
+					.setIcon('layout-dashboard')
+					.setTooltip('Open dashboard tab')
+					.onClick(() => {
+						void openDashboard(plugin);
+					}),
+			);
+		}
+		if (dashboardIncludesNote(settings.dashboardMode)) {
+			heading.addExtraButton((button) =>
+				button
+					.setIcon('refresh-cw')
+					.setTooltip('Write dashboard note now')
+					.onClick(() => {
+						void plugin.createDashboard();
+					}),
+			);
+		}
 	});
 
 	new Setting(card)
-		.setName('Dashboard note')
+		.setName('Dashboard')
 		.setDesc(
-			'Write Dashboard.md at the top of the output folder: sync status, counts, and live sections. Refreshed after every sync, rendered natively by Lifeline, and needs no Dataview.',
+			'Choose where the dashboard lives. Note writes Dashboard.md; Tab opens a workspace tab; Both keeps the note and the tab; Off disables both. Tab only turns an existing Dashboard.md into a pointer note.',
 		)
-		.addToggle((toggle) =>
-			toggle.setValue(settings.dashboardNote).onChange(async (on) => {
-				settings.dashboardNote = on;
+		.addDropdown((dropdown) => {
+			for (const option of DASHBOARD_MODE_OPTIONS) {
+				dropdown.addOption(option.value, option.label);
+			}
+			dropdown.setValue(settings.dashboardMode).onChange(async (value) => {
+				const mode = normalizeDashboardMode(value);
+				if (mode === settings.dashboardMode) return;
+				settings.dashboardMode = mode;
 				await plugin.saveSettings();
-				if (on) await plugin.createDashboard();
-				else if (normalizeFolder(settings.outputFolder)) {
-					await writeDisabledDashboardNote(
-						plugin.app.vault,
-						outputPaths(settings.outputFolder, settings.imagesFolder).dashboard,
-					);
-				}
-			}),
-		);
+				await applyDashboardMode(plugin);
+				host.refresh();
+			});
+		});
 
 	// The crop preview lives under the pick row and follows it, so the pick
 	// row is given a hook that repoints the preview instead of the whole page

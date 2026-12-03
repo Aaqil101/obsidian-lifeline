@@ -57,8 +57,8 @@ export interface DashboardContext {
 }
 
 /**
- * Replacement for Dashboard.md once the Dashboard note setting is off: the
- * native block is gone, and a callout says how to turn the dashboard back on.
+ * Replacement for Dashboard.md when the Dashboard mode is Off: the native
+ * block is gone, and a callout says where to turn it back on.
  */
 export function renderDisabledDashboardNote(): string {
 	return [
@@ -68,8 +68,27 @@ export function renderDisabledDashboardNote(): string {
 		'',
 		'# YouTube dashboard',
 		'',
-		'> [!info] Dashboard note is disabled',
-		'> The dashboard is turned off in the Lifeline settings. Enable **Dashboard note** to use it again.',
+		'> [!info] Dashboard is off',
+		'> Choose **Note**, **Tab**, or **Both** under **Settings → Lifeline → Dashboard** to use it again.',
+		'',
+	].join('\n');
+}
+
+/**
+ * Replacement for Dashboard.md when the Dashboard mode is Tab only. The live
+ * dashboard moved to a workspace tab, and this note becomes a short pointer so
+ * an old live note does not linger as stale data.
+ */
+export function renderDashboardTabOnlyNote(): string {
+	return [
+		'---',
+		'type: lifeline-dashboard',
+		'---',
+		'',
+		'# YouTube dashboard',
+		'',
+		'> [!info] Dashboard is a workspace tab',
+		'> This note is no longer updated. Open the dashboard from the ribbon icon or run **Lifeline: Open dashboard**.',
 		'',
 	].join('\n');
 }

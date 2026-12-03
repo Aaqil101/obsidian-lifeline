@@ -13,6 +13,7 @@
  * search indexes them.
  */
 import { Notice, Setting, type SettingDefinitionGroup } from 'obsidian';
+import { dashboardModeSummary } from '../dashboard/mode';
 import { normalizeScriptsFolder } from '../dashboardScript';
 import {
 	MAX_NOTE_CHUNK_SIZE,
@@ -241,9 +242,7 @@ export function notesGroup(host: SettingsHost): SettingDefinitionGroup {
 	const dashboard = pageDefinition(
 		host,
 		'Dashboard',
-		settings.dashboardNote
-			? 'On. Dashboard.md refreshes after every sync; open this page to pick its live sections.'
-			: 'Off. A home note with sync stats and live sections.',
+		dashboardModeSummary(settings.dashboardMode),
 		renderDashboardPage,
 	);
 

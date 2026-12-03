@@ -4,6 +4,7 @@
  * resolve from the vault first, then the remote URL.
  */
 import { moment, TFile, type App } from 'obsidian';
+import { revealOrOpen } from './open';
 import type {
 	DashboardAttention,
 	DashboardChannel,
@@ -19,8 +20,6 @@ export type PanelMode = 'cards' | 'table';
 
 export interface DashboardRenderContext {
 	app: App;
-	/** Path of the note holding the block, used as the link source. */
-	sourcePath: string;
 	getMode(panel: DashboardPanel): PanelMode;
 	setMode(panel: DashboardPanel, mode: PanelMode): void;
 }
@@ -105,7 +104,7 @@ function imageElement(
 }
 
 function openPath(ctx: DashboardRenderContext, path: string): void {
-	void ctx.app.workspace.openLinkText(path, ctx.sourcePath, false);
+	revealOrOpen(ctx.app, path);
 }
 
 function internalLink(

@@ -10,7 +10,8 @@
  *   at the end of every run so partial failures never lose known data.
  */
 import { App, Notice, TFile, TFolder, requestUrl, type Vault } from 'obsidian';
-import { isDataviewEnabled, renderDashboardNote, renderDisabledDashboardNote } from './dashboard';
+import { isDataviewEnabled, renderDashboardNote, renderDashboardTabOnlyNote, renderDisabledDashboardNote } from './dashboard';
+import { dashboardIncludesNote } from './dashboard/mode';
 import { dashboardScriptPath, normalizeScriptsFolder } from './dashboardScript';
 import {
 	allowsLocalThumbnail,
@@ -1184,10 +1185,13 @@ async function writeOutputs(plugin: LifelinePlugin, ctx: WriteContext): Promise<
 		// a stale copy is harmless; the next sync retries it
 	}
 
-	// Dashboard (opt-in): last so its header reflects every write above. The
-	// note is a native block; the renderer reads state and repaints on the
-	// run-end signal, so no script or stylesheet write is needed here.
-	if (plugin.settings.dashboardNote) {
+	// Dashboard: last so its header reflects every write above. The note is a
+	// native block; the renderer reads state and repaints on the run-end signal,
+	// so no script or stylesheet write is needed here. A mode without the note
+	// writes only the pointer or disabled note, and only when the file already
+	// exists.
+	const dashboardMode = plugin.settings.dashboardMode;
+	if (dashboardIncludesNote(dashboardMode)) {
 		try {
 			const status = computeStatus(ctx.errors, ctx.quotaSoftWarn, ctx.channelsOk || ctx.playlistsSynced > 0);
 			// The liked notes are not playlists as far as the Dashboard is
@@ -1206,7 +1210,11 @@ async function writeOutputs(plugin: LifelinePlugin, ctx: WriteContext): Promise<
 		}
 	} else {
 		try {
-			await writeDisabledDashboardNote(vault, ctx.paths.dashboard);
+			await writeDashboardPlaceholderNote(
+				vault,
+				ctx.paths.dashboard,
+				dashboardMode === 'tab' ? 'tab' : 'off',
+			);
 		} catch (err) {
 			ctx.errors.push(recordError(err, ctx.paths.dashboard));
 		}
@@ -1705,21 +1713,36 @@ async function mergeDataNote(app: App, dataFile: TFile): Promise<void> {
 }
 
 /**
- * Swap an existing Dashboard.md for the disabled-notice callout. Only touches
- * a note that already exists, so turning the setting off never creates a file
- * for someone who never enabled the dashboard.
+ * Swap an existing Dashboard.md for the pointer or disabled note. Only touches
+ * a note that already exists, so choosing Tab or Off never creates a file for
+ * someone who never enabled the dashboard note.
  */
-export async function writeDisabledDashboardNote(vault: Vault, path: string): Promise<void> {
+export async function writeDashboardPlaceholderNote(
+	vault: Vault,
+	path: string,
+	mode: 'off' | 'tab',
+): Promise<void> {
 	if (!(vault.getAbstractFileByPath(path) instanceof TFile)) return;
-	await writeNote(vault, path, renderDisabledDashboardNote());
+	await writeNote(
+		vault,
+		path,
+		mode === 'tab' ? renderDashboardTabOnlyNote() : renderDisabledDashboardNote(),
+	);
 }
 
 /**
- * Write Dashboard.md on demand (create-dashboard command, settings toggle-on,
- * sub-page refresh). Uses current state + `state.lastSync` for the header, so
- * it works before any sync has run (status null → "never").
+ * Write Dashboard.md on demand (create-dashboard command, dashboard mode
+ * change, sub-page refresh). Uses current state + `state.lastSync` for the
+ * header, so it works before any sync has run (status null → "never").
  */
 export async function writeDashboardNote(plugin: LifelinePlugin): Promise<string> {
+	if (!dashboardIncludesNote(plugin.settings.dashboardMode)) {
+		throw new SyncError(
+			'io',
+			'settings',
+			'The dashboard note is off. Choose Note or Both in Lifeline settings.',
+		);
+	}
 	requireSet(normalizeFolder(plugin.settings.outputFolder), 'output folder');
 	const paths = outputPaths(plugin.settings.outputFolder, plugin.settings.imagesFolder);
 	const trackedIds = new Set(plugin.settings.trackedPlaylists ?? []);

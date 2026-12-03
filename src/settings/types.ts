@@ -10,6 +10,7 @@
  */
 import { DEFAULT_VIEW_PAGE_SIZE, NOTE_VIEW_KINDS, type NoteViewKind } from '../noteViewsScript';
 import { DEFAULT_NOTE_CHUNK_SIZE } from '../markdown';
+import { DEFAULT_DASHBOARD_MODE, type DashboardMode } from '../dashboard/mode';
 import {
 	DEFAULT_CHANNELS_FIELDS,
 	DEFAULT_DASHBOARD_LIMITS,
@@ -383,9 +384,10 @@ export interface LifelineSettings {
 	 *  carry (Video bullet fields sub-page). Duration and the Shorts flag are
 	 *  not here: they follow `shortsDetection`. */
 	videoFields: VideoFieldSettings;
-	/** Opt-in Dashboard.md note, rendered natively by the plugin. */
-	dashboardNote: boolean;
-	/** Which live sections render on Dashboard.md (sub-page checklist). */
+	/** Where the dashboard lives: off, the Dashboard.md note, the workspace
+	 *  tab, or both. Read live by the note, the tab, and the commands. */
+	dashboardMode: DashboardMode;
+	/** Which live sections render on Dashboard.md and the dashboard tab. */
 	dashboardSections: DashboardSections;
 	/** Channel URL picked as the dashboard hero banner ('' = none, draw the
 	 *  default mosaic of the top channels). Read live by the native block at
@@ -507,7 +509,7 @@ export const DEFAULT_SETTINGS: LifelineSettings = {
 	journalFolder: '',
 	channelsFields: { ...DEFAULT_CHANNELS_FIELDS },
 	videoFields: { ...DEFAULT_VIDEO_FIELDS },
-	dashboardNote: false,
+	dashboardMode: DEFAULT_DASHBOARD_MODE,
 	dashboardSections: { ...DEFAULT_DASHBOARD_SECTIONS },
 	dashboardHeroChannel: '',
 	dashboardHeroFocus: { ...DEFAULT_HERO_FOCUS },

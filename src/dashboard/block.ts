@@ -22,7 +22,6 @@ export class DashboardBlock extends MarkdownRenderChild {
 	constructor(
 		private readonly plugin: LifelinePlugin,
 		containerEl: HTMLElement,
-		private readonly sourcePath: string,
 	) {
 		super(containerEl);
 	}
@@ -43,7 +42,6 @@ export class DashboardBlock extends MarkdownRenderChild {
 			const model = buildDashboardForPlugin(this.plugin);
 			renderDashboard(this.containerEl, model, {
 				app: this.plugin.app,
-				sourcePath: this.sourcePath,
 				getMode: (panel) => this.modes.get(panel) ?? 'cards',
 				setMode: (panel, mode) => {
 					this.modes.set(panel, mode);

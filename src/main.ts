@@ -6,6 +6,8 @@
 import { Notice, Plugin, TFile, normalizePath } from 'obsidian';
 import { AuthManager } from './auth';
 import { DashboardBlock } from './dashboard/block';
+import { dashboardIncludesNote, normalizeDashboardMode } from './dashboard/mode';
+import { registerDashboardView } from './dashboard/view';
 import { VIEWS_CHANGED } from './views/events';
 import { formatTime, normalizeNoteChunkSize } from './markdown';
 import { SyncLogModal } from './ui/syncLogModal';
@@ -66,7 +68,29 @@ export default class LifelinePlugin extends Plugin {
 		const expandedLayout = hadStaleLayout ? expandLegacyLayout(staleLayout?.noteLayout) : null;
 		if (staleLayout) delete staleLayout.noteLayout;
 		if (expandedLayout && loaded && loaded.noteLayouts === undefined) loaded.noteLayouts = expandedLayout;
+		// A boolean "Dashboard note" toggle became one Dashboard mode. Preserve
+		// the old opt-in as Note, and drop the stale key so it cannot round-trip
+		// back into data.json. A stored mode wins if both keys somehow exist.
+		const legacyDashboard = loaded as {
+			dashboardNote?: boolean;
+			dashboardMode?: unknown;
+		} | null;
+		const hadLegacyDashboardNote = legacyDashboard?.dashboardNote !== undefined;
+		if (
+			hadLegacyDashboardNote &&
+			legacyDashboard &&
+			loaded &&
+			legacyDashboard.dashboardMode === undefined
+		) {
+			loaded.dashboardMode = legacyDashboard.dashboardNote ? 'note' : 'off';
+		}
+		if (legacyDashboard) delete legacyDashboard.dashboardNote;
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded);
+		// A hand-edited or retired dashboard mode falls back to Off. A valid
+		// stored value writes nothing on an ordinary load.
+		const storedDashboardMode = this.settings.dashboardMode;
+		this.settings.dashboardMode = normalizeDashboardMode(storedDashboardMode);
+		const dashboardModeChanged = this.settings.dashboardMode !== storedDashboardMode;
 		// The retired cards layout is the poster card's forerunner, so a stored
 		// `cards` is rewritten to poster once here instead of only at render
 		// time: the settings rows and the generated scripts then never see a
@@ -109,11 +133,14 @@ export default class LifelinePlugin extends Plugin {
 		const chunkSizeChanged = this.settings.noteChunkSize !== storedChunkSize;
 		// Persist the migrations once, and only when a legacy or retired key was
 		// actually found. Startup stays read-only on every other load, and the
-		// stale noteTables and noteLayout keys are purged from data.json instead
-		// of waiting for some later settings change to write them out.
+		// stale noteTables, noteLayout, and dashboardNote keys are purged from
+		// data.json instead of waiting for some later settings change to write
+		// them out.
 		if (
 			hadLegacyTables ||
 			hadStaleLayout ||
+			hadLegacyDashboardNote ||
+			dashboardModeChanged ||
 			normalizedLayouts ||
 			removedSettingsChanged ||
 			chunkSizeChanged
@@ -147,8 +174,9 @@ export default class LifelinePlugin extends Plugin {
 		this.addSettingTab(new LifelineSettingTab(this.app, this));
 		registerNoteChunkStyle(this);
 		this.registerMarkdownCodeBlockProcessor('lifeline-dashboard', (_source, el, ctx) => {
-			ctx.addChild(new DashboardBlock(this, el, ctx.sourcePath));
+			ctx.addChild(new DashboardBlock(this, el));
 		});
+		registerDashboardView(this);
 		this.register(() => {
 			if (this.viewsNotifyTimer !== null) window.clearTimeout(this.viewsNotifyTimer);
 		});
@@ -170,15 +198,19 @@ export default class LifelinePlugin extends Plugin {
 		this.addCommand({
 			id: 'create-dashboard',
 			name: 'Create dashboard note',
-			callback: () => {
-				void this.createDashboard();
+			checkCallback: (checking) => {
+				if (!dashboardIncludesNote(this.settings.dashboardMode)) return false;
+				if (!checking) void this.createDashboard();
+				return true;
 			},
 		});
 		this.addCommand({
 			id: 'refresh-dashboard',
 			name: 'Refresh dashboard note',
-			callback: () => {
-				void this.createDashboard({ open: false });
+			checkCallback: (checking) => {
+				if (!dashboardIncludesNote(this.settings.dashboardMode)) return false;
+				if (!checking) void this.createDashboard({ open: false });
+				return true;
 			},
 		});
 
@@ -246,10 +278,14 @@ export default class LifelinePlugin extends Plugin {
 
 	/**
 	 * Write Dashboard.md from current state and open it. Shared by the
-	 * create-dashboard command, the settings toggle-on, and the sub-page
-	 * refresh icon.
+	 * create-dashboard command, the settings mode change, and the sub-page
+	 * refresh icon. Only valid while the Dashboard mode includes the note.
 	 */
 	async createDashboard(options?: { open?: boolean }): Promise<boolean> {
+		if (!dashboardIncludesNote(this.settings.dashboardMode)) {
+			new Notice('The dashboard note is off. Choose note or both in the plugin settings.');
+			return false;
+		}
 		if (this.stateLoadError) {
 			new Notice(this.stateLoadError, 15000);
 			return false;

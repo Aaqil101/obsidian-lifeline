@@ -286,6 +286,18 @@
   gap: 12px;
   margin: 0 0 12px;
 }
+/* The optional workspace tab: same dashboard, padded and capped so a wide
+   window does not stretch the cards across the screen. */
+.lifeline-dashboard-view {
+  padding: 12px 16px 24px;
+}
+.lifeline-dashboard-view > .lifeline-dash {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.lifeline-dashboard-ribbon-hidden {
+  display: none;
+}
 .lifeline-dash a.internal-link {
   text-decoration: none;
   cursor: pointer;
