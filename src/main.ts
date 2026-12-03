@@ -5,7 +5,8 @@
  */
 import { Notice, Plugin, TFile, normalizePath } from 'obsidian';
 import { AuthManager } from './auth';
-import { DATAVIEW_REQUIRED_NOTICE, isDataviewEnabled } from './dashboard';
+import { DashboardBlock } from './dashboard/block';
+import { VIEWS_CHANGED } from './views/events';
 import { formatTime, normalizeNoteChunkSize } from './markdown';
 import { SyncLogModal } from './ui/syncLogModal';
 import { registerNoteChunkStyle } from './noteChunkStyle';
@@ -38,7 +39,10 @@ export default class LifelinePlugin extends Plugin {
 	stateLoadError: string | null = null;
 	stateStore!: StateStore;
 	auth!: AuthManager;
+	/** True while a sync owns the state; suppresses view repaints mid-run. */
+	syncing = false;
 	private statusBarItem!: HTMLElement;
+	private viewsNotifyTimer: number | null = null;
 
 	async onload(): Promise<void> {
 		const loaded = (await this.loadData()) as Partial<LifelineSettings> | null;
@@ -106,8 +110,14 @@ export default class LifelinePlugin extends Plugin {
 		// Persist the migrations once, and only when a legacy or retired key was
 		// actually found. Startup stays read-only on every other load, and the
 		// stale noteTables and noteLayout keys are purged from data.json instead
-		// of waiting for some later settings change to happen to write them out.
-		if (hadLegacyTables || hadStaleLayout || normalizedLayouts || removedSettingsChanged || chunkSizeChanged) {
+		// of waiting for some later settings change to write them out.
+		if (
+			hadLegacyTables ||
+			hadStaleLayout ||
+			normalizedLayouts ||
+			removedSettingsChanged ||
+			chunkSizeChanged
+		) {
 			await this.saveSettings();
 		}
 		this.stateStore = new StateStore(
@@ -136,6 +146,12 @@ export default class LifelinePlugin extends Plugin {
 
 		this.addSettingTab(new LifelineSettingTab(this.app, this));
 		registerNoteChunkStyle(this);
+		this.registerMarkdownCodeBlockProcessor('lifeline-dashboard', (_source, el, ctx) => {
+			ctx.addChild(new DashboardBlock(this, el, ctx.sourcePath));
+		});
+		this.register(() => {
+			if (this.viewsNotifyTimer !== null) window.clearTimeout(this.viewsNotifyTimer);
+		});
 
 		this.addCommand({
 			id: 'sync-now',
@@ -231,20 +247,16 @@ export default class LifelinePlugin extends Plugin {
 	/**
 	 * Write Dashboard.md from current state and open it. Shared by the
 	 * create-dashboard command, the settings toggle-on, and the sub-page
-	 * refresh icon. The Dataview gate runs first (the same check the settings
-	 * toggle does) so a missing Dataview always yields the same Notice.
+	 * refresh icon.
 	 */
 	async createDashboard(options?: { open?: boolean }): Promise<boolean> {
 		if (this.stateLoadError) {
 			new Notice(this.stateLoadError, 15000);
 			return false;
 		}
-		if (!isDataviewEnabled(this.app)) {
-			new Notice(DATAVIEW_REQUIRED_NOTICE, 20000);
-			return false;
-		}
 		try {
 			const path = await writeDashboardNote(this);
+			this.notifyViewsChanged();
 			if (options?.open === false) return true;
 			const file = this.app.vault.getAbstractFileByPath(path);
 			if (file instanceof TFile) await this.app.workspace.getLeaf(false).openFile(file);
@@ -256,12 +268,23 @@ export default class LifelinePlugin extends Plugin {
 		}
 	}
 
+	/** Debounced repaint signal for every open native Lifeline view. */
+	notifyViewsChanged(): void {
+		if (this.viewsNotifyTimer !== null) return;
+		this.viewsNotifyTimer = window.setTimeout(() => {
+			this.viewsNotifyTimer = null;
+			this.app.workspace.trigger(VIEWS_CHANGED);
+		}, 50);
+	}
+
 	setSyncingIndicator(): void {
+		this.syncing = true;
 		this.statusBarItem.setText('Lifeline: syncing…');
 	}
 
 	/** ✓/⚠/✗ + last sync time; full details in the hover tooltip. */
 	updateStatusBar(): void {
+		this.syncing = false;
 		const info = this.state.lastSync;
 		if (!info) {
 			this.statusBarItem.setText('Lifeline: never synced');
@@ -295,6 +318,7 @@ export default class LifelinePlugin extends Plugin {
 
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
+		if (!this.syncing) this.notifyViewsChanged();
 	}
 
 	/**

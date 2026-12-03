@@ -1,24 +1,23 @@
 /**
- * Dashboard sub-page: the master toggle (gated on the community Dataview
- * plugin) and the section checklist. A heading refresh icon writes and opens
- * the note now.
+ * Dashboard sub-page: the note toggle and the section checklist. The heading
+ * carries a **Write dashboard note now** button.
+ *
+ * The dashboard is native now, so the toggle no longer needs Dataview and the
+ * section rows do not rewrite the note: the open block reads settings live and
+ * repaints on the shared change signal.
  *
  * The Script folder row deliberately lives in the Notes group rather than
- * here: that folder receives all six generated view scripts, so it belongs
- * at the level both Dataview features share, next to its sibling the Styles
- * folder. The toggle description points at it so the page is still a route.
+ * here: that folder receives the five note-view scripts while those views are
+ * on. The toggle description points at it so the page is still a route.
  *
  * No reset button: the section defaults are one all-on state, not worth a
  * control.
  *
  * The Hero banner row and the Banner crop row do not rewrite the note: both
- * values are read live by the generated script, so Dashboard.md never changes
- * for them (a rewrite would be skipped as unchanged anyway). The generated
- * script watches both values and repaints the hero in place, so a change takes
- * effect on the note already on screen with no sync and no re-render trigger.
+ * values are read live by the native block, so changing either takes effect on
+ * the dashboard already on screen with no sync.
  */
-import { Notice, Setting } from 'obsidian';
-import { DATAVIEW_REQUIRED_NOTICE, isDataviewEnabled } from '../dashboard';
+import { Setting } from 'obsidian';
 import { normalizeFolder, outputPaths } from '../markdown';
 import { writeDisabledDashboardNote } from '../sync';
 import { heroChannelSetting } from './channelPicker';
@@ -44,20 +43,18 @@ export function renderDashboardPage(host: SettingsHost, containerEl: HTMLElement
 	new Setting(card)
 		.setName('Dashboard note')
 		.setDesc(
-			'Write Dashboard.md at the top of the output folder: sync status, counts, and live sections. Refreshed after every sync. Its script lives in the Script folder, under Notes. Requires the community Dataview plugin.',
+			'Write Dashboard.md at the top of the output folder: sync status, counts, and live sections. Refreshed after every sync, rendered natively by Lifeline, and needs no Dataview.',
 		)
 		.addToggle((toggle) =>
 			toggle.setValue(settings.dashboardNote).onChange(async (on) => {
-				if (on && !isDataviewEnabled(plugin.app)) {
-					new Notice(DATAVIEW_REQUIRED_NOTICE, 20000);
-					toggle.setValue(false);
-					return;
-				}
 				settings.dashboardNote = on;
 				await plugin.saveSettings();
 				if (on) await plugin.createDashboard();
 				else if (normalizeFolder(settings.outputFolder)) {
-					await writeDisabledDashboardNote(plugin.app.vault, outputPaths(settings.outputFolder, settings.imagesFolder).dashboard);
+					await writeDisabledDashboardNote(
+						plugin.app.vault,
+						outputPaths(settings.outputFolder, settings.imagesFolder).dashboard,
+					);
 				}
 			}),
 		);
@@ -76,9 +73,7 @@ export function renderDashboardPage(host: SettingsHost, containerEl: HTMLElement
 		commit: async (url) => {
 			settings.dashboardHeroChannel = url;
 			await plugin.saveSettings();
-			// The note itself never changes for this pick, so there is nothing
-			// to rewrite. The generated script watches this value and repaints
-			// the hero in place, so the open dashboard follows with no sync.
+			// The native block reads this live and repaints on the save.
 		},
 		onPick: (url) => repointCrop?.(url),
 	});
@@ -90,8 +85,7 @@ export function renderDashboardPage(host: SettingsHost, containerEl: HTMLElement
 		commit: async (focus) => {
 			settings.dashboardHeroFocus = focus;
 			await plugin.saveSettings();
-			// The generated script watches this value too and repaints the hero
-			// in place, so the open dashboard follows with no sync.
+			// The native block reads this live and repaints on the save.
 		},
 	});
 	repointCrop = showCrop;
@@ -103,9 +97,8 @@ export function renderDashboardPage(host: SettingsHost, containerEl: HTMLElement
 			toggle.setValue(settings.dashboardSections[key]).onChange(async (on) => {
 				settings.dashboardSections[key] = on;
 				await plugin.saveSettings();
-				// Keep an existing note in step with its checklist; skip the
-				// open so ticking rows does not yank focus away from settings.
-				if (settings.dashboardNote) await plugin.createDashboard({ open: false });
+				// The native block reads the checklist live; the save above
+				// repaints it, so there is no note to rewrite here.
 			});
 		});
 	}

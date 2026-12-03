@@ -383,13 +383,13 @@ export interface LifelineSettings {
 	 *  carry (Video bullet fields sub-page). Duration and the Shorts flag are
 	 *  not here: they follow `shortsDetection`. */
 	videoFields: VideoFieldSettings;
-	/** Opt-in Dashboard.md note (requires the community Dataview plugin). */
+	/** Opt-in Dashboard.md note, rendered natively by the plugin. */
 	dashboardNote: boolean;
 	/** Which live sections render on Dashboard.md (sub-page checklist). */
 	dashboardSections: DashboardSections;
 	/** Channel URL picked as the dashboard hero banner ('' = none, draw the
-	 *  default mosaic of the top channels). Read live by the generated script
-	 *  at view time, so picking or clearing needs no sync and no rewrite; a
+	 *  default mosaic of the top channels). Read live by the native block at
+	 *  render time, so picking or clearing needs no sync and no rewrite; a
 	 *  stale URL simply falls back to the mosaic. */
 	dashboardHeroChannel: string;
 	/** Where the hero crop of that banner centers, in percent of the image
@@ -399,10 +399,11 @@ export interface LifelineSettings {
 	 *  part of the picture to keep. Also read live, and only meaningful while
 	 *  `dashboardHeroChannel` resolves to a banner. */
 	dashboardHeroFocus: HeroFocusPoint;
-	/** Vault folder holding the generated lifeline-dashboard.js view script. */
+	/** Vault folder holding the five generated note-view scripts. The native
+	 *  dashboard needs no script. */
 	dashboardScriptsFolder: string;
-	/** Folder the script was last written to (null = never); lets a folder
-	 *  change trash the stale copy. Internal bookkeeping, not user-facing. */
+	/** Folder the scripts were last written to (null = never); lets a folder
+	 *  change trash the stale copies. Internal bookkeeping, not user-facing. */
 	dashboardScriptsFolderWritten: string | null;
 	/** Opt-in DataviewJS views in place of the entries in Channels.md, every
 	 *  playlist note, and Watch Later.md (requires the community Dataview
@@ -452,13 +453,13 @@ export interface LifelineSettings {
 	/** One-time bookkeeping: the first sync that made Shorts probes showed the
 	 *  disclosure Notice. Internal, not a settings row. */
 	shortsNoticeShown: boolean;
-	/** Vault folder holding the per-view stylesheets (lifeline-channels.css,
-	 *  lifeline-playlists.css, lifeline-watchlater.css, lifeline-liked.css,
-	 *  lifeline-liked-music.css, and the dashboard's lifeline-dashboard.css)
-	 *  that the view scripts read at view time. */
+	/** Vault folder holding the five per-view stylesheets
+	 *  (lifeline-channels.css, lifeline-playlists.css, lifeline-watchlater.css,
+	 *  lifeline-liked.css, lifeline-liked-music.css) that the note-view scripts
+	 *  read at view time. The native dashboard lives in the plugin's styles.css. */
 	stylesFolder: string;
-	/** Folder the stylesheet was last written to (null = never); lets a folder
-	 *  change trash the stale copy. Internal bookkeeping, not user-facing. */
+	/** Folder the stylesheets were last written to (null = never); lets a folder
+	 *  change trash the stale copies. Internal bookkeeping, not user-facing. */
 	stylesFolderWritten: string | null;
 	/** Avatar at the end of every Channels.md bullet. Not gated on the views
 	 *  toggle: images live in the bullets, so they need no Dataview. */
@@ -472,7 +473,7 @@ export interface LifelineSettings {
 	/** Blur the age-restricted videos YouTube flags as well as the manual list.
 	 *  Off leaves only `blurredThumbnailVideos` blurred; the `sensitive` field is
 	 *  still written on age-restricted bullets either way. Read live by the
-	 *  generated scripts, so changing it needs no sync. */
+	 *  native dashboard and the note-view scripts, so changing it needs no sync. */
 	blurAgeRestricted: boolean;
 	/** Parent folder for downloaded images; '' = keep them beside the notes.
 	 *  Thumbnails land in `<parent>/thumbnails/<playlist>/`, avatars in `<parent>/avatars/`, banners in `<parent>/banners/`. */

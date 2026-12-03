@@ -1,33 +1,25 @@
 /**
- * Dashboard note (Dashboard.md): an opt-in home note. Pure rendering + one
- * capability check (isDataviewEnabled); no vault I/O here; sync.ts owns the
- * file writes (writeDashboardNote and the writeOutputs path) and also writes
- * the view script itself (dashboardScript.ts).
+ * Dashboard note (Dashboard.md): the note body is one native
+ * ```lifeline-dashboard``` fence. The plugin renders it from state through
+ * `dashboard/block.ts`; no DataviewJS and no generated script file.
  *
- * Everything visible is DataviewJS: the note is one header call (the banner
- * hero, the status badge, KPI chips, and the "New since last sync" + "Needs
- * attention" panels) plus one call per list section into the
- * generated script, which queries the synced notes live. The note itself
- * carries only frontmatter (state-derived counts) and the view calls with
- * their baked options (status, section toggles, the sync date for the delta,
- * output folder, watch-later id): the hero owns the title and each panel owns
- * its heading, so no H1 or section headings are written in Dataview mode.
+ * The note still carries its state-derived frontmatter counts, so Dataview
+ * queries over `type: lifeline-dashboard` keep working. Nothing here touches
+ * the vault: sync.ts owns the file writes.
  *
- * When Dataview is missing the note degrades to frontmatter + H1 + a warning
- * callout (the settings toggle gates on isDataviewEnabled anyway, so this
- * only happens if Dataview is later disabled).
+ * `isDataviewEnabled` remains for the opt-in note views, which are still
+ * DataviewJS until their own native migration lands.
  */
 import type { App } from 'obsidian';
-import { dashboardViewName } from './dashboardScript';
-import { dataviewBlock, formatDateTime, viewCall, yamlString, type OutputPaths } from './markdown';
-import type { DashboardSections, SyncState, SyncStatus } from './types';
+import { formatDateTime, yamlString } from './markdown';
+import type { SyncState, SyncStatus } from './types';
 
-/** Community plugin id that powers the live sections. */
+/** Community plugin id that powers the note views (not the dashboard). */
 const DATAVIEW_PLUGIN_ID = 'dataview';
 
-/** Shown instead of the live sections when Dataview is not enabled. */
+/** Shown when a note view is requested without Dataview enabled. */
 export const DATAVIEW_REQUIRED_NOTICE =
-	'The dashboard needs the community Dataview plugin. Install and enable it (Settings → Community plugins), then try again.';
+	'The note views need the community Dataview plugin. Install and enable it (Settings → Community plugins), then try again.';
 
 interface PluginHost {
 	enabledPlugins?: ReadonlySet<string> | Record<string, boolean | undefined>;
@@ -53,17 +45,11 @@ export function isDataviewEnabled(app: App): boolean {
 }
 
 export interface DashboardContext {
-	paths: OutputPaths;
-	sections: DashboardSections;
-	dataviewReady: boolean;
 	trackedIds: Set<string>;
-	watchLaterId: string;
 	/** When this note is rendered (frontmatter `last_synced`). */
 	syncedAt: Date;
 	/** Status of the sync this note reflects; null before the first sync. */
 	status: SyncStatus | null;
-	/** User-configured folder holding lifeline-dashboard.js (settings value). */
-	scriptsFolder: string;
 	/** Entries in state/purged.json across the tracked playlists. They have no
 	 *  bullet, but they still count toward `video_count` until the archive is
 	 *  cleared. */
@@ -72,7 +58,7 @@ export interface DashboardContext {
 
 /**
  * Replacement for Dashboard.md once the Dashboard note setting is off: the
- * live sections are gone, and a callout says how to turn the dashboard back on.
+ * native block is gone, and a callout says how to turn the dashboard back on.
  */
 export function renderDisabledDashboardNote(): string {
 	return [
@@ -89,29 +75,21 @@ export function renderDisabledDashboardNote(): string {
 }
 
 /**
- * The note itself: frontmatter (state-derived counts) and one dv.view() call
- * per section. The header call is always present (the hero with its badge and
- * KPI chips, plus the new-since-sync/attention panels when their toggles are
- * on); the playlists and top-channels panels follow the section checklist.
- * Neither an H1 nor section headings are written
- * in Dataview mode: the hero carries the title, and every panel draws its own.
- *
- * When Dataview is unavailable, only frontmatter, the H1, and a warning
- * callout remain: there is no static fallback table by design.
+ * The note itself: frontmatter (state-derived counts) and one native block.
+ * The block's hero draws the title and every panel draws its own heading, so no
+ * H1 or section headings are written here.
  */
 export function renderDashboardNote(state: SyncState, ctx: DashboardContext): string {
-	const { paths, sections, dataviewReady, trackedIds, watchLaterId, syncedAt, status, scriptsFolder } = ctx;
-
-	const channels = Object.entries(state.channels).sort(([, a], [, b]) => a.title.localeCompare(b.title));
+	const channels = Object.entries(state.channels);
 	const playlists = Object.entries(state.playlists)
-		.filter(([id]) => trackedIds.has(id))
+		.filter(([id]) => ctx.trackedIds.has(id))
 		.sort(([, a], [, b]) => a.title.localeCompare(b.title));
 	const videoCount =
 		playlists.reduce((sum, [, record]) => sum + Object.keys(record.videos).length, 0) +
 		Math.max(0, Math.floor(ctx.archivedVideoCount ?? 0));
 
 	const lines: string[] = ['---', 'type: lifeline-dashboard'];
-	if (status !== null) lines.push(`last_synced: ${yamlString(formatDateTime(syncedAt))}`);
+	if (ctx.status !== null) lines.push(`last_synced: ${yamlString(formatDateTime(ctx.syncedAt))}`);
 	lines.push(
 		`channel_count: ${channels.length}`,
 		`playlist_count: ${playlists.length}`,
@@ -119,66 +97,8 @@ export function renderDashboardNote(state: SyncState, ctx: DashboardContext): st
 		'---',
 		'',
 	);
-
-	if (!dataviewReady) {
-		lines.push(
-			'# YouTube dashboard',
-			'',
-			'> [!warning] Dataview is required',
-			'> The dashboard needs the community Dataview plugin. Enable it in **Settings → Community plugins**, then refresh this note.',
-			'',
-			'',
-		);
-		return lines.join('\n');
-	}
-
-	// Common options every call needs: the output folder to query (the script
-	// quotes it for dv.pages) and the watch-later identity used to pin and
-	// deduplicate Watch Later copies.
-	const base = { src: paths.folder, wlPath: paths.watchLater, wlId: watchLaterId };
-	const viewName = dashboardViewName(scriptsFolder);
-
-	// Day-granular last-sync date for the new-since-sync panel; null before the
-	// first sync so the header never reports a bogus "everything is new".
-	const pad2 = (n: number): string => String(n).padStart(2, '0');
-	const since =
-		status === null ? null : `${syncedAt.getFullYear()}-${pad2(syncedAt.getMonth() + 1)}-${pad2(syncedAt.getDate())}`;
-
-	// Playlists first seen on or after the sync date, for the new-since-sync
-	// panel (the script cannot tell from the playlist notes alone).
-	const newPlaylists =
-		since === null
-			? []
-			: playlists
-					.filter(([id, record]) => record.addedOn !== undefined && record.addedOn >= since && trackedIds.has(id))
-					.map(([id, record]) => ({
-						title: record.title,
-						path: `${paths.playlistsFolder}/${record.fileName}.md`,
-						date: record.addedOn,
-						count: Object.keys(record.videos).length,
-					}));
-
-	lines.push(
-		dataviewBlock(
-			viewCall(viewName, {
-				section: 'header',
-				status,
-				recent: sections.recent,
-				attention: sections.attention,
-				since,
-				newPlaylists,
-				...base,
-			}),
-		),
-		'',
-	);
-	if (sections.playlists) {
-		lines.push(dataviewBlock(viewCall(viewName, { section: 'playlists', ...base })), '');
-	}
-	if (sections.topChannels) {
-		lines.push(dataviewBlock(viewCall(viewName, { section: 'channels', src: paths.folder })), '');
-	}
-
-	lines.push('');
+	// The block is empty by design: every setting it needs is read live by the
+	// plugin, so changing a section, limit, or hero never rewrites the note.
+	lines.push('```lifeline-dashboard', '```', '');
 	return lines.join('\n');
 }

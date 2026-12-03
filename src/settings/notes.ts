@@ -1,7 +1,8 @@
 /**
- * Notes: where the notes go, the two folders the generated view files land
- * in, and the doors to the Views in notes, Channels.md fields, and Dashboard
- * sub-pages.
+ * Notes: where the notes go, the two folders the generated note-view files
+ * land in, and the doors to the Views in notes, Channels.md fields, and
+ * Dashboard sub-pages. The dashboard is native; the folders belong only to the
+ * opt-in DataviewJS note views.
  *
  * The image rows deliberately live in their own group (images.ts): they are
  * content decisions with a folder of their own, not note structure.
@@ -89,16 +90,17 @@ export function notesGroup(host: SettingsHost): SettingDefinitionGroup {
 			}),
 	);
 
-	// Folder for the per-view stylesheets the view scripts read at render
+	// Folder for the per-view stylesheets the note-view scripts read at render
 	// time (the quotebook.css pattern): lifeline-channels.css,
-	// lifeline-playlists.css, lifeline-watchlater.css, lifeline-liked.css,
-	// lifeline-liked-music.css and the dashboard's lifeline-dashboard.css.
+	// lifeline-playlists.css, lifeline-watchlater.css, lifeline-liked.css, and
+	// lifeline-liked-music.css. The dashboard stylesheet from an older build is
+	// swept on the same pass; the native dashboard lives in styles.css now.
 	// Commits only on blur/Enter, then rewrites the five view scripts (they
 	// bake their stylesheet's path) and the stylesheets themselves, which also
 	// trash the copies left in the old folder.
 	const stylesFolder = renderRow(
 		'Styles folder',
-		'Receives the five view stylesheets: lifeline-channels.css, lifeline-playlists.css, lifeline-watchlater.css, lifeline-liked.css, lifeline-liked-music.css, and the dashboard\'s lifeline-dashboard.css. Regenerated on every sync, so hand edits are overwritten; a missing file leaves the views unstyled but working.',
+		'Receives the five note-view stylesheets: lifeline-channels.css, lifeline-playlists.css, lifeline-watchlater.css, lifeline-liked.css, and lifeline-liked-music.css. Regenerated on every sync, so hand edits are overwritten; a missing file leaves the views unstyled but working.',
 		(setting) =>
 			folderSetting(setting, {
 				app: plugin.app,
@@ -108,12 +110,9 @@ export function notesGroup(host: SettingsHost): SettingDefinitionGroup {
 				commit: async (path) => {
 					settings.stylesFolder = path;
 					await plugin.saveSettings();
-					// The dashboard script bakes its stylesheet's path too, so whichever
-					// of the two Dataview features is on gets re-pointed: createDashboard
-					// rewrites the script into the new folder; writeNoteViewScripts does
-					// the same for the five note-view scripts. Both pass also trash the
-					// stylesheets left in the old folder.
-					if (settings.dashboardNote) await plugin.createDashboard({ open: false });
+					// The five note-view scripts bake their stylesheet paths, so
+					// moving the folder re-points and rewrites them. The styles
+					// folder has no other consumer now.
 					if (settings.noteViews) {
 						try {
 							await writeNoteViewScripts(plugin);
@@ -126,19 +125,14 @@ export function notesGroup(host: SettingsHost): SettingDefinitionGroup {
 			}),
 	);
 
-	// Folder for all six generated view scripts, not just the dashboard one:
-	// lifeline-dashboard.js for Dashboard.md, plus lifeline-channels.js,
+	// Folder for the five generated note-view scripts: lifeline-channels.js,
 	// lifeline-playlists.js, lifeline-watchlater.js, lifeline-liked.js, and
-	// lifeline-liked-music.js for the note views.
-	// That is why this commit fans out to both features: whichever notices a
-	// folder change rewrites its files into the new folder and trashes the
-	// ones left behind. The styles folder above has one consumer, so it does
-	// not. The row lives here rather than on the Dashboard sub-page because it
-	// is shared infrastructure, and a shared setting buried under one of its
-	// consumers is a setting nobody finds.
+	// lifeline-liked-music.js. The native dashboard no longer writes a script.
+	// The row lives here rather than on the Dashboard sub-page because it is
+	// shared infrastructure for the note views.
 	const scriptsFolder = renderRow(
 		'Script folder',
-		'Receives all six generated scripts: lifeline-dashboard.js, plus lifeline-channels.js, lifeline-playlists.js, lifeline-watchlater.js, lifeline-liked.js, and lifeline-liked-music.js for the note views. Regenerated on every sync, so hand edits are overwritten.',
+		'Receives the five note-view scripts: lifeline-channels.js, lifeline-playlists.js, lifeline-watchlater.js, lifeline-liked.js, and lifeline-liked-music.js. Regenerated on every sync, so hand edits are overwritten. The dashboard is native and needs no script.',
 		(setting) =>
 			folderSetting(setting, {
 				app: plugin.app,
@@ -148,11 +142,8 @@ export function notesGroup(host: SettingsHost): SettingDefinitionGroup {
 				commit: async (path) => {
 					settings.dashboardScriptsFolder = path;
 					await plugin.saveSettings();
-					// Both Dataview features keep a script in this folder, so both have
-					// to be re-pointed. The dashboard refresh also trashes the script
-					// left in the old folder; writeNoteViewScripts does the same for
-					// the five note-view scripts whose path the notes have baked in.
-					if (settings.dashboardNote) await plugin.createDashboard({ open: false });
+					// The five note-view scripts move with this folder, and the
+					// notes bake their paths, so rewrite them now.
 					if (settings.noteViews) {
 						try {
 							await writeNoteViewScripts(plugin);
@@ -252,7 +243,7 @@ export function notesGroup(host: SettingsHost): SettingDefinitionGroup {
 		'Dashboard',
 		settings.dashboardNote
 			? 'On. Dashboard.md refreshes after every sync; open this page to pick its live sections.'
-			: 'Off. A home note with sync stats and live DataviewJS sections.',
+			: 'Off. A home note with sync stats and live sections.',
 		renderDashboardPage,
 	);
 

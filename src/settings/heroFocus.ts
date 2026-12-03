@@ -5,7 +5,7 @@
  * cover` throws away everything outside a band of the image and keeps the
  * middle by default. This row lets the user say which part survives: the
  * preview is the same banner at the hero's shape, clicking a spot on it
- * stores that spot as the crop center, and the generated script reads the
+ * stores that spot as the crop center, and the native dashboard reads the
  * value live (like the pick itself) and applies it as `object-position`, so
  * moving the point needs no sync and no rewritten note.
  *
@@ -70,7 +70,7 @@ export interface HeroFocusRowOptions {
 /**
  * The banner the hero would draw for a picked channel URL: the downloaded
  * copy when it is really on disk, else the remote URL, else null when the
- * channel is unknown or has no banner at all. Mirrors the script's own
+ * channel is unknown or has no banner at all. Mirrors the native block's
  * local-then-remote preference so the preview never disagrees with the note.
  */
 export function heroBannerSource(
