@@ -79,11 +79,18 @@ export class NoteViewBlock extends MarkdownRenderChild {
 
 	private async refresh(): Promise<void> {
 		const generation = ++this.generation;
-		const page = await this.readPage(this.notePath, this.dataPath);
-		const channelsPath = this.channelsPath();
-		const channels = this.kind === 'channels' ? null : await this.readChannels(channelsPath);
-		if (generation !== this.generation || !page) return;
-		this.host?.setData(page, channels, channelsPath);
+		try {
+			const page = await this.readPage(this.notePath, this.dataPath);
+			const channelsPath = this.channelsPath();
+			const channels = this.kind === 'channels' ? null : await this.readChannels(channelsPath);
+			if (generation !== this.generation || !page) return;
+			this.host?.setData(page, channels, channelsPath);
+		} catch (err) {
+			console.error('Lifeline: could not read a note view', err);
+			if (generation === this.generation) {
+				this.host?.showError('Could not read this note. Refresh to retry.');
+			}
+		}
 	}
 
 	private channelsPath(): string {

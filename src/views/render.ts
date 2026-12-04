@@ -885,6 +885,14 @@ export class NoteViewHost {
 		this.searchTimer = null;
 	}
 
+	/** Replace the results with a short error line (a failed note read). */
+	showError(message: string): void {
+		this.results.textContent = '';
+		this.results.className = 'lv-results';
+		this.results.appendChild(el('div', 'lv-empty', message));
+		this.setStats('');
+	}
+
 	private syncPlaceholder(): void {
 		const label =
 			this.scopeValue === 'all'
