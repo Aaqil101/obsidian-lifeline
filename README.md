@@ -98,7 +98,7 @@ npm run lint     # eslint with the obsidianmd plugin rules
 npm run deploy   # build, then copy artifacts into your vault's plugin folder
 ```
 
-`npm run deploy` writes into a vault, so run it yourself when you want to test in Obsidian. Source layout, release steps, and the wiki source are on [Development](https://github.com/Aaqil101/obsidian-lifeline/wiki/Development).
+`npm run deploy` writes into a vault, so run it yourself when you want to test in Obsidian. The `wiki/` folder publishes to the GitHub wiki automatically when a push to `master` changes it. Source layout, release steps, and the wiki source are on [Development](https://github.com/Aaqil101/obsidian-lifeline/wiki/Development).
 
 ## License
 

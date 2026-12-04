@@ -1,5 +1,3 @@
-# Development
-
 ## Commands
 
 ```bash
@@ -14,7 +12,7 @@ npm run deploy   # build, then copy artifacts into <GITHUB_DIR>/Obsidian/Zettelk
 
 Do not commit `node_modules/`, `main.js`, or other generated files. Release artifacts belong on the GitHub release.
 
-## Source layout
+## Source Layout
 
 - `src/main.ts`: plugin lifecycle, commands, ribbon, status bar, persistence, and the dashboard and note-view registrations.
 - `src/auth.ts`: OAuth loopback flow and keychain secrets.
@@ -29,14 +27,14 @@ Do not commit `node_modules/`, `main.js`, or other generated files. Release arti
 - `src/stateStore.ts`: the `state/` folder persistence.
 - `src/systemPlaylists.ts`: the LL/LM system-list table shared by routing, fetching, and settings.
 - `src/collector.ts`, `src/playlistIds.ts`, `src/webviewCompat.ts`: saved-playlist collection.
-- `src/dashboard.ts` and `src/dashboard/`: the native `Dashboard.md` note, its mode, model, renderer, block, and view.
+- `src/dashboard.ts` and `src/dashboard/`: The native `Dashboard.md` note, its mode, model, renderer, block, and view.
 - `src/views/`: the native note views. `kind.ts` holds the five fences and paging bounds, `parse.ts` reads the bullets, `model.ts` turns them into sortable rows, `render.ts` draws the layouts and toolbar, and `block.ts` registers one view per fence and repaints it.
-- `src/settings/`: the settings tab. `index.ts` declares the five groups. Each group and sub-page is in its own file. `types.ts` holds the settings shape, and `ui.ts` the shared builders.
+- `src/settings/`: the settings tab. `index.ts` declares the five groups. Each group and subpage is in its own file. `types.ts` holds the settings shape, and `ui.ts` the shared builders.
 - `src/ui/syncLogModal.ts`: the sync-log viewer.
 - `src/ui/confirmModal.ts`: the confirm dialog for destructive settings actions.
 - `src/json.ts`: type-safe JSON helpers.
 
-## State and settings
+## State and Settings
 
 - Settings live in `data.json` in the plugin folder.
 - Sync state lives in the `state/` folder, one file per concern.
@@ -54,15 +52,15 @@ If `state/runtime.json` exists but `state/playlists.json` is missing, sync pause
 3. Create a GitHub release whose tag exactly matches the manifest version, with no `v` prefix.
 4. Attach `main.js`, `manifest.json`, and `styles.css` to the release.
 
-## Wiki source
+## Wiki Source
 
-The Markdown in `wiki/` is the source for the GitHub wiki. To publish it, copy the files into a clone of `Aaqil101/obsidian-lifeline.wiki.git` at the repository root, then commit and push.
+The Markdown in `wiki/` is the source for the GitHub wiki. A push to `master` that changes `wiki/**` publishes it through `.github/workflows/wiki.yml`. The workflow mirrors the folder into `Aaqil101/obsidian-lifeline.wiki.git` and commits only when something changed.
 
-GitHub creates the `.wiki.git` repository only after the first wiki page exists. If you clone the wiki for the first time, create a Home page on github.com first.
+`wiki/README.md` is repository-only and is excluded from the publish. `_Sidebar.md` and `_Footer.md` are the wiki layout files. Page titles come from the filenames, with hyphens shown as spaces.
 
-`_Sidebar.md` and `_Footer.md` are the wiki layout files. Page titles come from the filenames, with hyphens shown as spaces.
+Wiki edits made in the GitHub UI are not synced back automatically. Pull them into a local wiki clone, then copy them into `wiki/` if you want the repository source to match. The next publish overwrites UI edits and removes pages that exist only in the wiki.
 
-## Hot reload
+## Hot Reload
 
 For a faster dev loop, point the [Hot-Reload](https://github.com/pjeby/hot-reload) community plugin at the plugin folder while `npm run dev` runs.
 

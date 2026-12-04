@@ -160,6 +160,7 @@ npm run build
         syncLogModal.ts     # Read-only viewer for sync-log.json
         confirmModal.ts     # Confirm dialog for destructive settings actions
     ```
+- **Wiki source**: `wiki/` holds the Markdown for the GitHub wiki. `wiki/_Sidebar.md` and `wiki/_Footer.md` are layout files, and `wiki/README.md` is repository-only. A push to `master` that changes `wiki/**` runs `.github/workflows/wiki.yml`, which mirrors the folder to `Aaqil101/obsidian-lifeline.wiki.git`. Wiki UI edits are not synced back and are overwritten on the next publish.
 - **Do not commit build artifacts**: Never commit `node_modules/`, `main.js`, or other generated files to version control.
 - Keep the plugin small. Avoid large dependencies. Prefer browser-compatible packages.
 - Generated output should be placed at the plugin root or `dist/` depending on your build setup. Release artifacts must end up at the top level of the plugin folder in the vault (`main.js`, `manifest.json`, `styles.css`).
