@@ -32,16 +32,12 @@ export class NoteViewBlock extends MarkdownRenderChild {
 
 	onload(): void {
 		this.containerEl.addClass('lifeline-views');
-		const channelsPath = outputPaths(
-			this.plugin.settings.outputFolder,
-			this.plugin.settings.imagesFolder,
-		).channels;
 		this.host = new NoteViewHost(this.containerEl, {
 			kind: this.kind,
 			app: this.plugin.app,
 			plugin: this.plugin,
 			sourcePath: this.notePath,
-			channelsPath,
+			channelsPath: this.channelsPath(),
 			refresh: () => {
 				void this.refresh();
 			},
@@ -84,10 +80,15 @@ export class NoteViewBlock extends MarkdownRenderChild {
 	private async refresh(): Promise<void> {
 		const generation = ++this.generation;
 		const page = await this.readPage(this.notePath, this.dataPath);
-		const channels =
-			this.kind === 'channels' ? null : await this.readChannels();
+		const channelsPath = this.channelsPath();
+		const channels = this.kind === 'channels' ? null : await this.readChannels(channelsPath);
 		if (generation !== this.generation || !page) return;
-		this.host?.setData(page, channels);
+		this.host?.setData(page, channels, channelsPath);
+	}
+
+	private channelsPath(): string {
+		return outputPaths(this.plugin.settings.outputFolder, this.plugin.settings.imagesFolder)
+			.channels;
 	}
 
 	private async readPage(notePath: string, dataPath: string): Promise<ParsedPage | null> {
@@ -105,11 +106,7 @@ export class NoteViewBlock extends MarkdownRenderChild {
 		);
 	}
 
-	private async readChannels(): Promise<ParsedPage | null> {
-		const channelsPath = outputPaths(
-			this.plugin.settings.outputFolder,
-			this.plugin.settings.imagesFolder,
-		).channels;
+	private async readChannels(channelsPath: string): Promise<ParsedPage | null> {
 		const dataPath = dataNotePath(channelsPath);
 		const noteFile = this.plugin.app.vault.getAbstractFileByPath(channelsPath);
 		const dataFile = this.plugin.app.vault.getAbstractFileByPath(dataPath);

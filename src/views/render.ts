@@ -868,7 +868,8 @@ export class NoteViewHost {
 		});
 	}
 
-	setData(page: ParsedPage, channelsPage: ParsedPage | null): void {
+	setData(page: ParsedPage, channelsPage: ParsedPage | null, channelsPath?: string): void {
+		if (channelsPath) this.ctx.channelsPath = channelsPath;
 		this.entries = buildEntries(page, this.options.kind);
 		this.ctx.channels = new Map();
 		for (const item of channelsPage?.entries ?? []) {
