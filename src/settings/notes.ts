@@ -28,7 +28,7 @@ import {
 	DEFAULT_SHORTS_DETECTION,
 	VIDEO_FIELD_ROWS,
 } from './types';
-import { group, pageDefinition, renderRow, type SettingsHost } from './ui';
+import { group, menuDropdown, pageDefinition, renderRow, type SettingsHost } from './ui';
 
 /** Landing group: output folder, the sub-page doors, and the shared folders. */
 export function notesGroup(host: SettingsHost): SettingDefinitionGroup {
@@ -85,16 +85,13 @@ export function notesGroup(host: SettingsHost): SettingDefinitionGroup {
 		'Identify Shorts',
 		'Writes a duration field and, for a Short, a short field into playlist and Watch Later bullets. Confirm with YouTube reads each video under 3 minutes once on youtube.com (no API quota), caches the answer, and never guesses when the page is unclear. Up to 3 minutes classifies by length only, with no request, and mislabels the ordinary videos under 3 minutes. Off writes no fields and strips them on the next sync.',
 		(setting) => {
-			setting.addDropdown((dropdown) => {
-				for (const option of SHORTS_DETECTION_OPTIONS) dropdown.addOption(option.value, option.label);
-				dropdown.setValue(settings.shortsDetection).onChange(async (value) => {
-					const next =
-						SHORTS_DETECTION_OPTIONS.find((option) => option.value === value)?.value ??
-						DEFAULT_SHORTS_DETECTION;
-					if (next === settings.shortsDetection) return;
-					settings.shortsDetection = next;
-					await plugin.saveSettings();
-				});
+			menuDropdown(setting, SHORTS_DETECTION_OPTIONS, settings.shortsDetection, async (value) => {
+				const next =
+					SHORTS_DETECTION_OPTIONS.find((option) => option.value === value)?.value ??
+					DEFAULT_SHORTS_DETECTION;
+				if (next === settings.shortsDetection) return;
+				settings.shortsDetection = next;
+				await plugin.saveSettings();
 			});
 		},
 	);

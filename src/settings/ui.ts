@@ -15,6 +15,7 @@
  * still carries the name and desc, which is what settings search indexes.
  */
 import {
+	Menu,
 	Setting,
 	SettingPage,
 	type SettingDefinitionPage,
@@ -38,6 +39,54 @@ export interface SettingsHost {
 }
 
 export const SECURITY_URL = 'https://github.com/Aaqil101/obsidian-lifeline#security--privacy';
+
+/**
+ * A settings dropdown that opens an Obsidian menu instead of a native select.
+ * The closed control is a small button; the popup follows the theme, shows a
+ * checkmark on the current value, and closes like any other menu. Use it where
+ * a native select's OS popup would look out of place.
+ */
+export function menuDropdown<T extends string>(
+	setting: Setting,
+	options: ReadonlyArray<{ value: T; label: string }>,
+	value: T,
+	onChange: (value: T) => void | Promise<void>,
+): void {
+	let current = value;
+	const button = setting.controlEl.createEl('button', { cls: 'lifeline-menu-dropdown' });
+	button.type = 'button';
+	button.setAttribute('aria-haspopup', 'menu');
+	button.setAttribute('aria-expanded', 'false');
+	const label = button.createSpan({ cls: 'lifeline-menu-dropdown-label' });
+	button.createSpan({ cls: 'lifeline-menu-dropdown-chevron', attr: { 'aria-hidden': 'true' } });
+	const paint = (): void => {
+		const text = options.find((option) => option.value === current)?.label ?? String(current);
+		label.setText(text);
+		button.setAttribute('title', text);
+		button.setAttribute('aria-label', text);
+	};
+	paint();
+	button.addEventListener('click', () => {
+		const menu = new Menu();
+		for (const option of options) {
+			menu.addItem((item) =>
+				item
+					.setTitle(option.label)
+					.setChecked(option.value === current)
+					.onClick(() => {
+						if (option.value === current) return;
+						current = option.value;
+						paint();
+						void onChange(option.value);
+					}),
+			);
+		}
+		button.setAttribute('aria-expanded', 'true');
+		menu.onHide(() => button.setAttribute('aria-expanded', 'false'));
+		const rect = button.getBoundingClientRect();
+		menu.showAtPosition({ x: rect.left, y: rect.bottom + 4 });
+	});
+}
 
 /**
  * Imperative group card: a section heading plus a `.setting-items` card.

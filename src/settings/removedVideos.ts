@@ -25,7 +25,7 @@ import {
 import type { PlaylistRecord, SyncState, VideoRecord } from '../types';
 import { confirmAction } from '../ui/confirmModal';
 import { REMOVED_OVERRIDE_OPTIONS, resolveRemovedMode } from './types';
-import { authErrorMessage, group, noteParagraph, pageDefinition, renderRow, type SettingsHost } from './ui';
+import { authErrorMessage, group, menuDropdown, noteParagraph, pageDefinition, renderRow, type SettingsHost } from './ui';
 
 const NEWEST_FIRST = (a: [string, VideoRecord], b: [string, VideoRecord]): number =>
 	(b[1].removedOn ?? '').localeCompare(a[1].removedOn ?? '') || a[1].title.localeCompare(b[1].title);
@@ -216,27 +216,28 @@ export function renderRemovedPlaylistPage(
 
 	if (record && tracked) {
 		const mode = resolveRemovedMode(settings, playlistId);
-		new Setting(card)
+		const modeSetting = new Setting(card)
 			.setName('Mode')
 			.setDesc(
 				mode === 'keep'
 					? 'Removed videos are shown in the note.'
 					: 'Removed videos are hidden; only the count is written.',
-			)
-			.addDropdown((dropdown) => {
-				for (const option of REMOVED_OVERRIDE_OPTIONS) dropdown.addOption(option.value, option.label);
-				dropdown.setValue(settings.removedVideoOverrides[playlistId] ?? '');
-				dropdown.onChange(async (value) => {
-					if (value === 'keep' || value === 'count') {
-						settings.removedVideoOverrides[playlistId] = value;
-					} else {
-						delete settings.removedVideoOverrides[playlistId];
-					}
-					await plugin.saveSettings();
-					await rewriteRemovedNotes(plugin, [playlistId]);
-					host.refresh();
-				});
-			});
+			);
+		menuDropdown(
+			modeSetting,
+			REMOVED_OVERRIDE_OPTIONS,
+			settings.removedVideoOverrides[playlistId] ?? '',
+			async (value) => {
+				if (value === 'keep' || value === 'count') {
+					settings.removedVideoOverrides[playlistId] = value;
+				} else {
+					delete settings.removedVideoOverrides[playlistId];
+				}
+				await plugin.saveSettings();
+				await rewriteRemovedNotes(plugin, [playlistId]);
+				host.refresh();
+			},
+		);
 	} else {
 		noteParagraph(
 			card,

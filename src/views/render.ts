@@ -928,6 +928,7 @@ export class NoteViewHost {
 					.setTitle(label)
 					.setChecked(value === this.scopeValue)
 					.onClick(() => {
+						if (value === this.scopeValue) return;
 						this.scopeValue = value;
 						this.syncPlaceholder();
 						this.render();

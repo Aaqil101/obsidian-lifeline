@@ -16,11 +16,10 @@ import {
 	REMOVED_FILTER_OPTIONS,
 	SHORTS_FILTER_OPTIONS,
 	VIEW_SORT_OPTIONS,
-	type NoteLayout,
 } from './types';
 import { MAX_VIEW_PAGE_SIZE, MIN_VIEW_PAGE_SIZE, normalizeViewPageSize } from '../views/kind';
 import { removeNoteViews } from '../sync';
-import { group, type SettingsHost } from './ui';
+import { group, menuDropdown, type SettingsHost } from './ui';
 
 export function renderViewsPage(host: SettingsHost, containerEl: HTMLElement): void {
 	const { plugin } = host;
@@ -59,37 +58,31 @@ export function renderViewsPage(host: SettingsHost, containerEl: HTMLElement): v
 	// the next re-render of an open note picks the new value up with no sync
 	// or note rewrite.
 	for (const row of LAYOUT_ROWS) {
-		new Setting(card)
+		const setting = new Setting(card)
 			.setName(row.name)
-			.setDesc(settings.noteViews ? row.desc : `${row.desc} Only applies while Views in notes is on.`)
-			.addDropdown((dropdown) => {
-				// Every kind offers the same three layouts; the lists stay per kind so
-				// the value written is always one this kind's script can render.
-				const options = NOTE_LAYOUT_OPTIONS_BY_KIND[row.key];
-				for (const option of options) dropdown.addOption(option.value, option.label);
-				dropdown.setValue(settings.noteLayouts[row.key]).onChange(async (value) => {
-					settings.noteLayouts[row.key] = options.some((option) => option.value === value)
-						? (value as NoteLayout)
-						: DEFAULT_NOTE_LAYOUTS[row.key];
-					await plugin.saveSettings();
-				});
-			});
+			.setDesc(settings.noteViews ? row.desc : `${row.desc} Only applies while Views in notes is on.`);
+		// Every kind offers the same three layouts; the lists stay per kind so
+		// the value written is always one this kind's script can render.
+		const options = NOTE_LAYOUT_OPTIONS_BY_KIND[row.key];
+		menuDropdown(setting, options, settings.noteLayouts[row.key], async (value) => {
+			settings.noteLayouts[row.key] = options.some((option) => option.value === value)
+				? value
+				: DEFAULT_NOTE_LAYOUTS[row.key];
+			await plugin.saveSettings();
+		});
 	}
 
 	// Order the entries are drawn in, by date. Read live at render time like the
 	// layouts, so no sync is needed.
 	const sortDesc =
 		'Order of the channels or videos in every view, by the date each one was subscribed or added. Newest first lists the most recent date at the top; oldest first lists the earliest. Entries without a date go last.';
-	new Setting(card)
+	const sortSetting = new Setting(card)
 		.setName('Sort order')
-		.setDesc(settings.noteViews ? sortDesc : `${sortDesc} Only applies while Views in notes is on.`)
-		.addDropdown((dropdown) => {
-			for (const option of VIEW_SORT_OPTIONS) dropdown.addOption(option.value, option.label);
-			dropdown.setValue(settings.viewSortOrder).onChange(async (value) => {
-				settings.viewSortOrder = value === 'desc' ? 'desc' : 'asc';
-				await plugin.saveSettings();
-			});
-		});
+		.setDesc(settings.noteViews ? sortDesc : `${sortDesc} Only applies while Views in notes is on.`);
+	menuDropdown(sortSetting, VIEW_SORT_OPTIONS, settings.viewSortOrder, async (value) => {
+		settings.viewSortOrder = value === 'desc' ? 'desc' : 'asc';
+		await plugin.saveSettings();
+	});
 
 	// Shorts in views: one setting for the four video layouts and the
 	// dashboard feed, read live at render time. It only draws a difference once
@@ -97,17 +90,14 @@ export function renderViewsPage(host: SettingsHost, containerEl: HTMLElement): v
 	// points there for anyone who sets this first.
 	const shortsDesc =
 		'What the video views and the dashboard new-since-sync feed show: Everything (the default), Videos only, or Shorts only. The control in each video view changes this too. Read at render time, so no sync is needed. Only bullets classified by Identify Shorts carry the field this filters on.';
-	new Setting(card)
+	const shortsSetting = new Setting(card)
 		.setName('Shorts in views')
-		.setDesc(settings.noteViews ? shortsDesc : `${shortsDesc} Only applies while Views in notes is on.`)
-		.addDropdown((dropdown) => {
-			for (const option of SHORTS_FILTER_OPTIONS) dropdown.addOption(option.value, option.label);
-			dropdown.setValue(settings.shortsFilter).onChange(async (value) => {
-				settings.shortsFilter =
-					SHORTS_FILTER_OPTIONS.find((option) => option.value === value)?.value ?? DEFAULT_SHORTS_FILTER;
-				await plugin.saveSettings();
-			});
-		});
+		.setDesc(settings.noteViews ? shortsDesc : `${shortsDesc} Only applies while Views in notes is on.`);
+	menuDropdown(shortsSetting, SHORTS_FILTER_OPTIONS, settings.shortsFilter, async (value) => {
+		settings.shortsFilter =
+			SHORTS_FILTER_OPTIONS.find((option) => option.value === value)?.value ?? DEFAULT_SHORTS_FILTER;
+		await plugin.saveSettings();
+	});
 
 	// Removed in views: what the four video layouts do with the removed
 	// bullets a Keep-mode note carries. Hidden by default, which is how the
@@ -115,17 +105,14 @@ export function renderViewsPage(host: SettingsHost, containerEl: HTMLElement): v
 	// needed, and the control in each video view changes this too.
 	const removedDesc =
 		'What the video views show for videos that left a playlist: Everything, Hide removed (the default), or Only removed. The views never draw a purged entry, because it is no longer in the note. The control in each video view changes this too. Read at render time, so no sync is needed.';
-	new Setting(card)
+	const removedSetting = new Setting(card)
 		.setName('Removed in views')
-		.setDesc(settings.noteViews ? removedDesc : `${removedDesc} Only applies while Views in notes is on.`)
-		.addDropdown((dropdown) => {
-			for (const option of REMOVED_FILTER_OPTIONS) dropdown.addOption(option.value, option.label);
-			dropdown.setValue(settings.removedFilter).onChange(async (value) => {
-				settings.removedFilter =
-					REMOVED_FILTER_OPTIONS.find((option) => option.value === value)?.value ?? DEFAULT_REMOVED_FILTER;
-				await plugin.saveSettings();
-			});
-		});
+		.setDesc(settings.noteViews ? removedDesc : `${removedDesc} Only applies while Views in notes is on.`);
+	menuDropdown(removedSetting, REMOVED_FILTER_OPTIONS, settings.removedFilter, async (value) => {
+		settings.removedFilter =
+			REMOVED_FILTER_OPTIONS.find((option) => option.value === value)?.value ?? DEFAULT_REMOVED_FILTER;
+		await plugin.saveSettings();
+	});
 
 	// How many entries each view paints before a Show more button. Committed on
 	// blur or Enter rather than per keystroke, so a half-typed number never

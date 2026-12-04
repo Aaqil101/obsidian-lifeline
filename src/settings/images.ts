@@ -13,7 +13,7 @@ import { parseBlurredVideoIds } from '../blurredThumbnails';
 import { imagesParentFolder, normalizeFolder } from '../markdown';
 import type { ImageMode } from '../types';
 import { folderSetting } from './folderPicker';
-import { renderRow, type SettingsHost } from './ui';
+import { menuDropdown, renderRow, type SettingsHost } from './ui';
 
 const IMAGE_MODES: Array<[ImageMode, string]> = [
 	['off', 'Off'],
@@ -119,17 +119,19 @@ function imageModeRow(
 		name,
 		desc,
 		(setting) => {
-			setting.addDropdown((dropdown) => {
-				for (const [value, label] of IMAGE_MODES) dropdown.addOption(value, label);
-				dropdown.setValue(settings[key]).onChange(async (value) => {
-					const next = (IMAGE_MODES.some(([mode]) => mode === value) ? value : 'off') as ImageMode;
+			menuDropdown(
+				setting,
+				IMAGE_MODES.map(([value, label]) => ({ value, label })),
+				settings[key],
+				async (value) => {
+					const next = IMAGE_MODES.some(([mode]) => mode === value) ? value : 'off';
 					if (next === settings[key]) return;
 					const wasVisible = downloadsOn(settings);
 					settings[key] = next;
 					await plugin.saveSettings();
 					if (wasVisible !== downloadsOn(settings)) host.refresh();
-				});
-			});
+				},
+			);
 		},
 	);
 }

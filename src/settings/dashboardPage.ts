@@ -7,10 +7,6 @@
  * section rows do not rewrite the note: the open block and the optional tab
  * read settings live and repaint on the shared change signal.
  *
- * The Script folder row deliberately lives in the Notes group rather than
- * here: that folder receives the five note-view scripts while those views are
- * on. The mode description points at it so the page is still a route.
- *
  * No reset button: the section defaults are one all-on state, not worth a
  * control.
  *
@@ -30,7 +26,7 @@ import { openDashboard } from '../dashboard/open';
 import { heroChannelSetting } from './channelPicker';
 import { heroFocusSetting } from './heroFocus';
 import { DASHBOARD_LIMIT_ROWS, DASHBOARD_ROWS } from './types';
-import { group, type SettingsHost } from './ui';
+import { group, menuDropdown, type SettingsHost } from './ui';
 
 export function renderDashboardPage(host: SettingsHost, containerEl: HTMLElement): void {
 	const { plugin } = host;
@@ -59,24 +55,19 @@ export function renderDashboardPage(host: SettingsHost, containerEl: HTMLElement
 		}
 	});
 
-	new Setting(card)
+	const dashboardSetting = new Setting(card)
 		.setName('Dashboard')
 		.setDesc(
 			'Choose where the dashboard lives. Note writes Dashboard.md; Tab opens a workspace tab; Both keeps the note and the tab; Off disables both. Tab only turns an existing Dashboard.md into a pointer note.',
-		)
-		.addDropdown((dropdown) => {
-			for (const option of DASHBOARD_MODE_OPTIONS) {
-				dropdown.addOption(option.value, option.label);
-			}
-			dropdown.setValue(settings.dashboardMode).onChange(async (value) => {
-				const mode = normalizeDashboardMode(value);
-				if (mode === settings.dashboardMode) return;
-				settings.dashboardMode = mode;
-				await plugin.saveSettings();
-				await applyDashboardMode(plugin);
-				host.refresh();
-			});
-		});
+		);
+	menuDropdown(dashboardSetting, DASHBOARD_MODE_OPTIONS, settings.dashboardMode, async (value) => {
+		const mode = normalizeDashboardMode(value);
+		if (mode === settings.dashboardMode) return;
+		settings.dashboardMode = mode;
+		await plugin.saveSettings();
+		await applyDashboardMode(plugin);
+		host.refresh();
+	});
 
 	// The crop preview lives under the pick row and follows it, so the pick
 	// row is given a hook that repoints the preview instead of the whole page
