@@ -1160,7 +1160,11 @@
 }
 .lifeline-views .lv-select {
     box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     height: 36px;
+    margin: 0;
     padding: 0 30px;
     border: 1px solid var(--background-modifier-border);
     border-radius: 999px;
@@ -1170,7 +1174,9 @@
     background-position: right 12px center;
     background-size: 11px;
     color: var(--text-muted);
+    font-family: inherit;
     font-size: 13px;
+    font-weight: 400;
     line-height: 34px;
     text-align: center;
     text-align-last: center;
@@ -1178,10 +1184,11 @@
     -webkit-appearance: none;
     max-width: none;
     box-shadow: none;
+    cursor: pointer;
 }
-.lifeline-views .lv-select option {
-    background-color: var(--background-secondary);
+.lifeline-views .lv-select[aria-expanded="true"] {
     color: var(--text-normal);
+    border-color: var(--background-modifier-border-hover, var(--text-muted));
 }
 .lifeline-views .lv-select:focus,
 .lifeline-views .lv-select:hover {
@@ -1190,8 +1197,11 @@
     color: var(--text-normal);
     border-color: var(--background-modifier-border-hover, var(--background-modifier-border));
 }
-/* Segmented layout control: three real buttons over the native select, which
-   stays in the DOM (hidden) as the single value source. */
+.lifeline-views .lv-select:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: 2px;
+}
+/* Segmented layout control: three buttons, one active. */
 .lifeline-views .lv-seg {
     display: inline-flex;
     align-items: center;

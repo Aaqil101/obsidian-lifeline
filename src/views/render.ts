@@ -5,7 +5,7 @@
  * the host to refresh, so every open view of a kind follows a layout or filter
  * change without a sync.
  */
-import type { App } from 'obsidian';
+import { Menu, type App } from 'obsidian';
 import type LifelinePlugin from '../main';
 import type { ChannelsFieldSettings, RemovedFilter, ShortsFilter } from '../types';
 import {
@@ -746,7 +746,9 @@ export class NoteViewHost {
 	private readonly results: HTMLElement;
 	private readonly search: HTMLInputElement;
 	private readonly stats: HTMLElement;
-	private readonly scope: HTMLSelectElement;
+	private readonly scopeOptions: Array<[string, string]>;
+	private readonly scopeButton: HTMLButtonElement;
+	private readonly scopeLabel: HTMLElement;
 	private readonly layoutButtons = new Map<Layout, HTMLButtonElement>();
 	private readonly shortsButtons = new Map<ShortsFilter, HTMLButtonElement>();
 	private readonly removedButtons = new Map<RemovedFilter, HTMLButtonElement>();
@@ -784,9 +786,7 @@ export class NoteViewHost {
 		glass.appendChild(this.stats);
 		searchRow.appendChild(glass);
 
-		this.scope = el('select', 'lv-select');
-		this.scope.setAttribute('aria-label', 'Search in');
-		const scopes: Array<[string, string]> =
+		this.scopeOptions =
 			section === 'channels'
 				? [
 						['all', 'All fields'],
@@ -803,13 +803,15 @@ export class NoteViewHost {
 						['date', 'Added'],
 						['published', 'Published'],
 					];
-		for (const [value, label] of scopes) {
-			const option = el('option', undefined, label);
-			option.value = value;
-			this.scope.appendChild(option);
-		}
-		this.scope.value = this.scopeValue;
-		filterRow.appendChild(this.scope);
+		this.scopeButton = el('button', 'lv-select');
+		this.scopeButton.type = 'button';
+		this.scopeButton.setAttribute('aria-label', 'Search in');
+		this.scopeButton.setAttribute('aria-haspopup', 'menu');
+		this.scopeButton.setAttribute('aria-expanded', 'false');
+		this.scopeLabel = el('span', 'lv-select-label', 'All fields');
+		this.scopeButton.appendChild(this.scopeLabel);
+		this.scopeButton.addEventListener('click', () => this.openScopeMenu());
+		filterRow.appendChild(this.scopeButton);
 		this.syncPlaceholder();
 
 		const seg = el('div', 'lv-seg');
@@ -873,11 +875,6 @@ export class NoteViewHost {
 				this.render();
 			}, 250);
 		});
-		this.scope.addEventListener('change', () => {
-			this.scopeValue = this.scope.value;
-			this.syncPlaceholder();
-			this.render();
-		});
 
 		this.stats.addEventListener('mouseenter', () => {
 			this.stats.dataset.hover = '1';
@@ -915,11 +912,32 @@ export class NoteViewHost {
 	}
 
 	private syncPlaceholder(): void {
-		const label =
-			this.scopeValue === 'all'
-				? noteViewNoun(this.options.kind)
-				: (this.scope.selectedOptions[0]?.textContent ?? 'entries').toLowerCase();
-		this.search.placeholder = `Search ${label}...`;
+		const current = this.scopeOptions.find(([value]) => value === this.scopeValue);
+		const label = current ? current[1] : 'All fields';
+		this.scopeLabel.textContent = label;
+		const noun =
+			this.scopeValue === 'all' ? noteViewNoun(this.options.kind) : label.toLowerCase();
+		this.search.placeholder = `Search ${noun}...`;
+	}
+
+	private openScopeMenu(): void {
+		const menu = new Menu();
+		for (const [value, label] of this.scopeOptions) {
+			menu.addItem((item) =>
+				item
+					.setTitle(label)
+					.setChecked(value === this.scopeValue)
+					.onClick(() => {
+						this.scopeValue = value;
+						this.syncPlaceholder();
+						this.render();
+					}),
+			);
+		}
+		this.scopeButton.setAttribute('aria-expanded', 'true');
+		menu.onHide(() => this.scopeButton.setAttribute('aria-expanded', 'false'));
+		const rect = this.scopeButton.getBoundingClientRect();
+		menu.showAtPosition({ x: rect.left, y: rect.bottom + 4 });
 	}
 
 	private applyLayout(value: Layout): void {
