@@ -1928,6 +1928,8 @@
 .lifeline-views .lv-ledger {
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    width: 100%;
     overflow-x: auto;
 }
 /* The Show more button sits under the table (rows are paged into the tbody),
@@ -1937,6 +1939,8 @@
 }
 .lifeline-views .lv-ledger-table {
     width: 100%;
+    max-width: 100%;
+    table-layout: fixed;
     border: 1px solid var(--background-modifier-border);
     border-radius: 12px;
     border-collapse: separate;
@@ -1945,6 +1949,22 @@
     background: var(--background-secondary);
     font-size: 0.88em;
 }
+.lifeline-views .lv-ledger-table th,
+.lifeline-views .lv-ledger-table td {
+    box-sizing: border-box;
+}
+.lifeline-views .lv-ledger-table th:nth-child(1) {
+    width: 40%;
+}
+.lifeline-views .lv-ledger-table th:nth-child(2) {
+    width: 30%;
+}
+.lifeline-views .lv-ledger-table th:nth-child(3) {
+    width: 15%;
+}
+.lifeline-views .lv-ledger-table th:nth-child(4) {
+    width: 15%;
+}
 /* Themes that size markdown tables by class (Minimal sets table width auto
    at three classes plus the element) outrank the two-class rule above, which
    let the Ledger table collapse to its content width. The view wrapper and
@@ -1952,8 +1972,9 @@
    needing !important, and max-width clears the theme's own cap. */
 .lifeline-views .lv-results .lv-ledger table.lv-ledger-table {
     width: 100%;
-    max-width: none;
+    max-width: 100%;
     min-width: 0;
+    table-layout: fixed;
 }
 .lifeline-views .lv-ledger-table th {
     padding: 8px 12px;
