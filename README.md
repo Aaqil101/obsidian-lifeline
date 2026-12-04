@@ -1,31 +1,93 @@
-# Lifeline
+<div align="center">
 
-Back up your YouTube subscriptions, playlists, and Watch Later list into Markdown notes in your Obsidian vault. Because accounts get banned, but vaults don't.
+<h1>🛟 Lifeline</h1>
 
-Lifeline is a **desktop-only** Obsidian plugin that exports:
+<p><strong>Your YouTube library, backed up as plain Markdown.</strong></p>
 
-- **Channels.md**: every channel you're subscribed to, as Dataview-queryable fields
-- **Playlists/\*.md**: one note per playlist you choose to back up
-- **Watch Later.md**: a dedicated note for the playlist you use as your watch-later substitute
-- **Liked Videos.md** and **Liked Music.md**: opt-in backups of the thumbs-up list and YouTube Music's liked songs
-- **Dashboard.md**: an opt-in native dashboard over your backup
-- **sync-log.json** in the plugin folder: the most recent 200 sync runs
+<p>Because accounts get banned, but vaults don't.</p>
 
-All output is plain Markdown inside your vault. There are no proprietary formats and no databases. Every entry is a record you can query with Dataview. Lifeline never downloads videos and has no telemetry.
+<p>
+  <a href="https://github.com/Aaqil101/obsidian-lifeline/releases/latest"><img src="https://img.shields.io/github/v/release/Aaqil101/obsidian-lifeline?style=for-the-badge&label=release" alt="Latest release"></a>
+  <a href="https://obsidian.md"><img src="https://img.shields.io/badge/Obsidian-1.14%2B-7C3AED?style=for-the-badge&logo=obsidian&logoColor=white" alt="Obsidian 1.14 or newer"></a>
+  <a href="https://github.com/Aaqil101/obsidian-lifeline/blob/master/LICENSE"><img src="https://img.shields.io/github/license/Aaqil101/obsidian-lifeline?style=for-the-badge&label=license" alt="License"></a>
+  <a href="https://github.com/Aaqil101/obsidian-lifeline/stargazers"><img src="https://img.shields.io/github/stars/Aaqil101/obsidian-lifeline?style=for-the-badge&label=stars" alt="GitHub stars"></a>
+  <a href="#security--privacy"><img src="https://img.shields.io/badge/telemetry-none-success?style=for-the-badge" alt="No telemetry"></a>
+</p>
 
-**Documentation:** [Wiki home](https://github.com/Aaqil101/obsidian-lifeline/wiki) | [Installation](https://github.com/Aaqil101/obsidian-lifeline/wiki/Installation) | [Settings](https://github.com/Aaqil101/obsidian-lifeline/wiki/Settings) | [Troubleshooting](https://github.com/Aaqil101/obsidian-lifeline/wiki/Troubleshooting)
+<p>
+  <a href="#install">Install</a> |
+  <a href="#quick-start">Quick start</a> |
+  <a href="#documentation">Documentation</a> |
+  <a href="#security--privacy">Security</a> |
+  <a href="#development">Development</a>
+</p>
 
-## Why
+</div>
 
-YouTube accounts get terminated, playlists get emptied, and videos disappear without notice. Your Obsidian vault is local and under your control. Lifeline keeps a durable record of what you watched and organized, as plain text, in your vault.
+---
+
+Lifeline is a **desktop-only** Obsidian plugin that turns your YouTube subscriptions, playlists, and watch-later list into a local Markdown archive. Every entry is a Dataview inline field, so you can query it, sort it, or read it as plain text.
+
+## Why Lifeline?
+
+YouTube accounts get terminated, playlists get emptied, and videos disappear without notice. Your vault is local and under your control.
+
+- **Yours to keep.** Plain Markdown, no database, no lock-in.
+- **Yours to query.** Every channel and video is a Dataview record.
+- **Yours to trust.** No telemetry, no third-party services, no video downloads.
+
+## What you get
+
+| Output | What it gives you |
+| --- | --- |
+| **Channels.md** | Every subscription, with optional handle, subscriber count, country, avatar, and banner fields. |
+| **Playlists/** | One note per backed-up playlist, plus Watch Later and the two opt-in liked lists. |
+| **Watch Later.md** | A dedicated note for the playlist you use as your watch-later substitute. |
+| **Liked Videos.md** and **Liked Music.md** | Opt-in backups of your thumbs-up list and YouTube Music's liked songs. |
+| **Dashboard.md** | An opt-in native dashboard with channels, playlists, new videos, and attention panels. |
+| **sync-log.json** | The most recent 200 sync runs, kept in the plugin folder. |
+
+Everything lands inside your vault. There are no proprietary formats and no databases.
+
+## A peek at the output
+
+Each line is one record:
+
+```markdown
+- [channel:: [Blender Guru](https://www.youtube.com/channel/UCxyz)] [subscribed_on:: 2024-05-06] [subscribers:: 4670000] [videos:: 1200] [country:: NL]
+- [title:: [Video Title](https://www.youtube.com/watch?v=abc123)] [channel:: [Blender Guru](https://www.youtube.com/channel/UCxyz)] [date:: 2026-01-05] [published:: 2024-05-03]
+```
+
+Query it with Dataview, or read it as text.
+
+## Built for Obsidian
+
+- **Native dashboard.** A live overview of channels, playlists, and new videos, with no Dataview dependency.
+- **Views in notes.** Poster, Chips, and Table layouts for every note, with search, filters, and paging built in.
+- **Images your way.** Keep remote URLs, or download avatars, banners, and thumbnails once for fully offline notes.
+- **Quota aware.** Every request is counted, every failure is isolated, and a soft limit warns you before the daily quota runs out.
 
 ## Install
 
 Lifeline is listed in the Obsidian community catalog: [community.obsidian.md/plugins/lifeline](https://community.obsidian.md/plugins/lifeline).
 
-- **Community plugins browser (recommended):** open **Settings → Community plugins**, turn off restricted mode, select **Browse**, search for **Lifeline**, install it, and enable it.
-- **BRAT:** install [BRAT](https://github.com/TfTHacker/obsidian-brat), open **Settings → BRAT → Add beta plugin**, enter `Aaqil101/obsidian-lifeline`, then enable **Lifeline**.
-- **Manual:** download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/Aaqil101/obsidian-lifeline/releases/latest), copy them into `<YourVault>/.obsidian/plugins/lifeline/`, reload Obsidian, and enable the plugin.
+### Community plugins browser (recommended)
+
+1. Open **Settings → Community plugins** and make sure restricted mode is off.
+2. Select **Browse**, search for **Lifeline**, and install it.
+3. Enable **Lifeline**.
+
+### BRAT
+
+1. Install [BRAT](https://github.com/TfTHacker/obsidian-brat) from the community plugins browser.
+2. Open **Settings → BRAT → Add beta plugin** and enter `Aaqil101/obsidian-lifeline`.
+3. Enable **Lifeline** under **Settings → Community plugins**.
+
+### Manual
+
+1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/Aaqil101/obsidian-lifeline/releases/latest).
+2. Copy them into `<YourVault>/.obsidian/plugins/lifeline/`.
+3. Reload Obsidian and enable **Lifeline** under **Settings → Community plugins**.
 
 Lifeline requires Obsidian **1.14.0 or newer** and a desktop operating system. Full steps are on [Installation](https://github.com/Aaqil101/obsidian-lifeline/wiki/Installation).
 
@@ -37,36 +99,22 @@ Lifeline requires Obsidian **1.14.0 or newer** and a desktop operating system. F
 4. Set **Output folder** and **Journal folder** under **Notes**. Both are required.
 5. Select **Sync now**, use the ribbon icon, or run **Lifeline: Sync now**.
 
-The first sync backs up every playlist. Use **Playlists → Backed-up playlists** to turn off the ones you do not want.
-
-## What you get
-
-- **Channels.md** with one bullet per subscription and optional fields such as handle, subscriber count, country, avatar, and banner.
-- **Playlists/** with one note per backed-up playlist, plus Watch Later and the two opt-in liked lists.
-- **State in the plugin folder**: `data.json`, `sync-log.json`, and the `state/` folder. None of them holds secrets.
-- **Views and images** are opt-in. Notes stay plain Markdown, and every entry remains queryable with Dataview.
-
-The full output tree, frontmatter, bullet schemas, companion data notes, and journal rules are on [What gets written](https://github.com/Aaqil101/obsidian-lifeline/wiki/What-gets-written).
+> [!TIP]
+> The first sync backs up every playlist. Use **Playlists → Backed-up playlists** to turn off the ones you do not want.
 
 ## Documentation
 
-| Page | What it covers |
-| --- | --- |
-| [Installation](https://github.com/Aaqil101/obsidian-lifeline/wiki/Installation) | Requirements and all three install paths |
-| [Google Cloud setup](https://github.com/Aaqil101/obsidian-lifeline/wiki/Google-Cloud-setup) | Project, API, branding, audience, and OAuth client |
-| [Connect Obsidian](https://github.com/Aaqil101/obsidian-lifeline/wiki/Connect-Obsidian) | Keychain secrets, authentication, and required folders |
-| [Settings](https://github.com/Aaqil101/obsidian-lifeline/wiki/Settings) | Every group, row, and default |
-| [What gets written](https://github.com/Aaqil101/obsidian-lifeline/wiki/What-gets-written) | Output layout, fields, companion notes, Shorts, and journal links |
-| [Playlists](https://github.com/Aaqil101/obsidian-lifeline/wiki/Playlists) | Backed-up lists, saved IDs, Watch Later, liked lists, and removed videos |
-| [Dashboard](https://github.com/Aaqil101/obsidian-lifeline/wiki/Dashboard) | Note or tab, panels, hero banner, and limits |
-| [Views in notes](https://github.com/Aaqil101/obsidian-lifeline/wiki/Views-in-notes) | Poster, Chips, Table, toolbar, and paging |
-| [Images in notes](https://github.com/Aaqil101/obsidian-lifeline/wiki/Images-in-notes) | Link and Download modes, paths, and blurring |
-| [Dataview recipes](https://github.com/Aaqil101/obsidian-lifeline/wiki/Dataview-recipes) | Ready-to-paste queries |
-| [Syncing and quota](https://github.com/Aaqil101/obsidian-lifeline/wiki/Syncing-and-quota) | Manual and startup sync, logs, and quota costs |
-| [Security and privacy](https://github.com/Aaqil101/obsidian-lifeline/wiki/Security-and-privacy) | Keychain storage, network calls, and revoking access |
-| [Troubleshooting](https://github.com/Aaqil101/obsidian-lifeline/wiki/Troubleshooting) | Auth, state, image, and dashboard fixes |
-| [Upgrading](https://github.com/Aaqil101/obsidian-lifeline/wiki/Upgrading) | Old note and state migrations |
-| [Development](https://github.com/Aaqil101/obsidian-lifeline/wiki/Development) | Scripts, source layout, and releases |
+Full documentation lives on the [wiki](https://github.com/Aaqil101/obsidian-lifeline/wiki).
+
+| Get started | Make it yours | Go deeper |
+| --- | --- | --- |
+| [Installation](https://github.com/Aaqil101/obsidian-lifeline/wiki/Installation) | [Settings](https://github.com/Aaqil101/obsidian-lifeline/wiki/Settings) | [Syncing and quota](https://github.com/Aaqil101/obsidian-lifeline/wiki/Syncing-and-quota) |
+| [Google Cloud setup](https://github.com/Aaqil101/obsidian-lifeline/wiki/Google-Cloud-setup) | [What gets written](https://github.com/Aaqil101/obsidian-lifeline/wiki/What-gets-written) | [Security and privacy](https://github.com/Aaqil101/obsidian-lifeline/wiki/Security-and-privacy) |
+| [Connect Obsidian](https://github.com/Aaqil101/obsidian-lifeline/wiki/Connect-Obsidian) | [Playlists](https://github.com/Aaqil101/obsidian-lifeline/wiki/Playlists) | [Troubleshooting](https://github.com/Aaqil101/obsidian-lifeline/wiki/Troubleshooting) |
+| [Quick start](#quick-start) | [Dashboard](https://github.com/Aaqil101/obsidian-lifeline/wiki/Dashboard) | [Upgrading](https://github.com/Aaqil101/obsidian-lifeline/wiki/Upgrading) |
+| | [Views in notes](https://github.com/Aaqil101/obsidian-lifeline/wiki/Views-in-notes) | [Development](https://github.com/Aaqil101/obsidian-lifeline/wiki/Development) |
+| | [Images in notes](https://github.com/Aaqil101/obsidian-lifeline/wiki/Images-in-notes) | |
+| | [Dataview recipes](https://github.com/Aaqil101/obsidian-lifeline/wiki/Dataview-recipes) | |
 
 ## Security & privacy
 
@@ -99,6 +147,8 @@ npm run deploy   # build, then copy artifacts into your vault's plugin folder
 ```
 
 `npm run deploy` writes into a vault, so run it yourself when you want to test in Obsidian. The `wiki/` folder publishes to the GitHub wiki automatically when a push to `master` changes it. Source layout, release steps, and the wiki source are on [Development](https://github.com/Aaqil101/obsidian-lifeline/wiki/Development).
+
+Issues and pull requests are welcome at [github.com/Aaqil101/obsidian-lifeline/issues](https://github.com/Aaqil101/obsidian-lifeline/issues).
 
 ## License
 
