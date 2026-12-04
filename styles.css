@@ -1159,13 +1159,23 @@
     color: transparent;
 }
 .lifeline-views .lv-select {
-    min-height: 36px;
-    padding: 0 14px;
+    box-sizing: border-box;
+    height: 36px;
+    padding: 0 30px;
     border: 1px solid var(--background-modifier-border);
     border-radius: 999px;
     background-color: var(--background-primary);
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m6 9 6 6 6-6'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 11px;
     color: var(--text-muted);
     font-size: 13px;
+    line-height: 34px;
+    text-align: center;
+    text-align-last: center;
+    appearance: none;
+    -webkit-appearance: none;
     max-width: none;
     box-shadow: none;
 }
@@ -2273,4 +2283,24 @@
 }
 .lifeline-views .lv-blur-target {
   cursor: pointer;
+}
+
+/* Two rails: search and refresh on top, filters below. */
+.lifeline-views .lv-toolbar-search {
+    flex-wrap: nowrap;
+}
+.lifeline-views .lv-toolbar-search .lv-glass-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+@media (max-width: 700px) {
+    .lifeline-views .lv-toolbar-search {
+        flex-wrap: wrap;
+    }
+    .lifeline-views .lv-toolbar-search .lv-glass-wrap {
+        flex-basis: 100%;
+    }
+    .lifeline-views .lv-refresh {
+        margin-left: auto;
+    }
 }

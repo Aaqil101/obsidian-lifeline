@@ -772,7 +772,8 @@ export class NoteViewHost {
 		const section = noteViewSection(options.kind);
 		const noun = noteViewNoun(options.kind);
 		const toolbar = el('div', 'lv-toolbar');
-		const row = el('div', 'lv-toolbar-row');
+		const searchRow = el('div', 'lv-toolbar-row lv-toolbar-search');
+		const filterRow = el('div', 'lv-toolbar-row lv-toolbar-filters');
 
 		const glass = el('div', 'lv-glass-wrap');
 		this.search = el('input', 'lv-search');
@@ -781,7 +782,7 @@ export class NoteViewHost {
 		glass.appendChild(this.search);
 		this.stats = el('div', 'lv-stats');
 		glass.appendChild(this.stats);
-		row.appendChild(glass);
+		searchRow.appendChild(glass);
 
 		this.scope = el('select', 'lv-select');
 		this.scope.setAttribute('aria-label', 'Search in');
@@ -808,7 +809,7 @@ export class NoteViewHost {
 			this.scope.appendChild(option);
 		}
 		this.scope.value = this.scopeValue;
-		row.appendChild(this.scope);
+		filterRow.appendChild(this.scope);
 		this.syncPlaceholder();
 
 		const seg = el('div', 'lv-seg');
@@ -822,7 +823,7 @@ export class NoteViewHost {
 			this.layoutButtons.set(value, button);
 			seg.appendChild(button);
 		}
-		row.appendChild(seg);
+		filterRow.appendChild(seg);
 
 		if (section === 'playlist') {
 			this.shortsWrap = el('div', 'lv-seg');
@@ -836,7 +837,7 @@ export class NoteViewHost {
 				this.shortsButtons.set(value, button);
 				this.shortsWrap.appendChild(button);
 			}
-			row.appendChild(this.shortsWrap);
+			filterRow.appendChild(this.shortsWrap);
 
 			this.removedWrap = el('div', 'lv-seg');
 			this.removedWrap.setAttribute('role', 'group');
@@ -849,7 +850,7 @@ export class NoteViewHost {
 				this.removedButtons.set(value, button);
 				this.removedWrap.appendChild(button);
 			}
-			row.appendChild(this.removedWrap);
+			filterRow.appendChild(this.removedWrap);
 		}
 
 		const refresh = el('button', 'lv-refresh');
@@ -857,9 +858,10 @@ export class NoteViewHost {
 		refresh.setAttribute('aria-label', 'Refresh entries');
 		refresh.appendChild(refreshGlyph());
 		refresh.addEventListener('click', () => this.options.refresh());
-		row.appendChild(refresh);
+		searchRow.appendChild(refresh);
 
-		toolbar.appendChild(row);
+		toolbar.appendChild(searchRow);
+		toolbar.appendChild(filterRow);
 		root.appendChild(toolbar);
 		this.results = el('div', 'lv-results');
 		root.appendChild(this.results);
