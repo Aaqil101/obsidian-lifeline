@@ -181,12 +181,14 @@ export function buildEntries(page: ParsedPage, kind: NoteViewKind): Entry[] {
 		}));
 }
 
-/** Sort dated rows by their cached key, undated rows last. */
+/** Sort dated rows by their cached key, undated rows last. The stored names
+ *  are historical: `asc` means newest first and `desc` oldest first, matching
+ *  the labels and values already saved in data.json. */
 export function orderEntries(entries: Entry[], order: 'asc' | 'desc'): Entry[] {
 	const dated = entries.filter((entry) => entry.key !== '');
 	const undated = entries.filter((entry) => entry.key === '');
 	dated.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-	if (order === 'desc') dated.reverse();
+	if (order === 'asc') dated.reverse();
 	return dated.concat(undated);
 }
 

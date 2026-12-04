@@ -5,7 +5,7 @@
  * the host to refresh, so every open view of a kind follows a layout or filter
  * change without a sync.
  */
-import { setIcon, type App } from 'obsidian';
+import type { App } from 'obsidian';
 import type LifelinePlugin from '../main';
 import type { ChannelsFieldSettings, RemovedFilter, ShortsFilter } from '../types';
 import {
@@ -268,6 +268,25 @@ function playGlyph(): SVGElement {
 	icon.setAttribute('aria-hidden', 'true');
 	const path = createSvg('path');
 	path.setAttribute('d', 'M8 5v14l11-7z');
+	icon.appendChild(path);
+	return icon;
+}
+
+/** The filled refresh glyph the retired note-view toolbar used. */
+function refreshGlyph(): SVGElement {
+	const icon = createSvg('svg');
+	icon.setAttribute('viewBox', '0 0 24 24');
+	icon.setAttribute('width', '17');
+	icon.setAttribute('height', '17');
+	icon.setAttribute('fill', 'currentColor');
+	icon.setAttribute('aria-hidden', 'true');
+	icon.setAttribute('focusable', 'false');
+	const path = createSvg('path');
+	path.setAttribute(
+		'd',
+		'M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
+	);
+	path.setAttribute('fill', 'currentColor');
 	icon.appendChild(path);
 	return icon;
 }
@@ -836,7 +855,7 @@ export class NoteViewHost {
 		const refresh = el('button', 'lv-refresh');
 		refresh.type = 'button';
 		refresh.setAttribute('aria-label', 'Refresh entries');
-		setIcon(refresh, 'refresh-cw');
+		refresh.appendChild(refreshGlyph());
 		refresh.addEventListener('click', () => this.options.refresh());
 		row.appendChild(refresh);
 
