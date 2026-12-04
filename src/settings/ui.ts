@@ -15,13 +15,13 @@
  * still carries the name and desc, which is what settings search indexes.
  */
 import {
-	Menu,
 	Setting,
 	SettingPage,
 	type SettingDefinitionPage,
 	type SettingDefinitionRender,
 } from 'obsidian';
 import type LifelinePlugin from '../main';
+import { openDropdownMenu } from '../ui/dropdownMenu';
 
 /**
  * What a page module may touch on the tab. Declared here rather than in
@@ -41,10 +41,10 @@ export interface SettingsHost {
 export const SECURITY_URL = 'https://github.com/Aaqil101/obsidian-lifeline#security--privacy';
 
 /**
- * A settings dropdown that opens an Obsidian menu instead of a native select.
- * The closed control is a small button; the popup follows the theme, shows a
- * checkmark on the current value, and closes like any other menu. Use it where
- * a native select's OS popup would look out of place.
+ * A settings dropdown that opens the shared joined-card menu instead of a
+ * native select. The closed control is a small button; the popup follows the
+ * theme and keeps the active row marked. Use it where a native select's OS
+ * popup would look out of place.
  */
 export function menuDropdown<T extends string>(
 	setting: Setting,
@@ -67,24 +67,16 @@ export function menuDropdown<T extends string>(
 	};
 	paint();
 	button.addEventListener('click', () => {
-		const menu = new Menu();
-		for (const option of options) {
-			menu.addItem((item) =>
-				item
-					.setTitle(option.label)
-					.setChecked(option.value === current)
-					.onClick(() => {
-						if (option.value === current) return;
-						current = option.value;
-						paint();
-						void onChange(option.value);
-					}),
-			);
-		}
-		button.setAttribute('aria-expanded', 'true');
-		menu.onHide(() => button.setAttribute('aria-expanded', 'false'));
-		const rect = button.getBoundingClientRect();
-		menu.showAtPosition({ x: rect.left, y: rect.bottom + 4 });
+		openDropdownMenu({
+			anchor: button,
+			options,
+			value: current,
+			onSelect: (next) => {
+				current = next;
+				paint();
+				void onChange(next);
+			},
+		});
 	});
 }
 

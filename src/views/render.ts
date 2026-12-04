@@ -5,9 +5,10 @@
  * the host to refresh, so every open view of a kind follows a layout or filter
  * change without a sync.
  */
-import { Menu, type App } from 'obsidian';
+import type { App } from 'obsidian';
 import type LifelinePlugin from '../main';
 import type { ChannelsFieldSettings, RemovedFilter, ShortsFilter } from '../types';
+import { openDropdownMenu } from '../ui/dropdownMenu';
 import {
 	DEFAULT_VIEW_PAGE_SIZE,
 	noteViewNoun,
@@ -921,24 +922,16 @@ export class NoteViewHost {
 	}
 
 	private openScopeMenu(): void {
-		const menu = new Menu();
-		for (const [value, label] of this.scopeOptions) {
-			menu.addItem((item) =>
-				item
-					.setTitle(label)
-					.setChecked(value === this.scopeValue)
-					.onClick(() => {
-						if (value === this.scopeValue) return;
-						this.scopeValue = value;
-						this.syncPlaceholder();
-						this.render();
-					}),
-			);
-		}
-		this.scopeButton.setAttribute('aria-expanded', 'true');
-		menu.onHide(() => this.scopeButton.setAttribute('aria-expanded', 'false'));
-		const rect = this.scopeButton.getBoundingClientRect();
-		menu.showAtPosition({ x: rect.left, y: rect.bottom + 4 });
+		openDropdownMenu({
+			anchor: this.scopeButton,
+			options: this.scopeOptions.map(([value, label]) => ({ value, label })),
+			value: this.scopeValue,
+			onSelect: (value) => {
+				this.scopeValue = value;
+				this.syncPlaceholder();
+				this.render();
+			},
+		});
 	}
 
 	private applyLayout(value: Layout): void {
