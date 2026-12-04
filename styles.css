@@ -1598,9 +1598,10 @@
     color: var(--text-normal);
     font-weight: 650;
     text-decoration: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
 }
 .lifeline-views .lv-cover-name a:hover {
     color: var(--link-color, var(--text-accent));
@@ -2022,9 +2023,9 @@
     color: var(--text-muted);
     font-size: 0.8em;
     text-decoration: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
 }
 .lifeline-views .lv-ledger-chan:hover {
     color: var(--text-normal);
@@ -2394,9 +2395,6 @@
 .lifeline-menu.is-above {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
-}
-.lifeline-menu.is-pill {
-    border-radius: 12px;
 }
 .lifeline-menu-list {
     display: flex;
