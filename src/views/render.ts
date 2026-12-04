@@ -924,6 +924,7 @@ export class NoteViewHost {
 	private openScopeMenu(): void {
 		openDropdownMenu({
 			anchor: this.scopeButton,
+			shape: 'pill',
 			options: this.scopeOptions.map(([value, label]) => ({ value, label })),
 			value: this.scopeValue,
 			onSelect: (value) => {

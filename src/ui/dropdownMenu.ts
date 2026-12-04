@@ -15,6 +15,8 @@ export interface DropdownMenuConfig<T extends string> {
 	anchor: HTMLElement;
 	options: ReadonlyArray<DropdownOption<T>>;
 	value: T;
+	/** `joined` squares the touching corners. `pill` keeps the trigger round. */
+	shape?: 'joined' | 'pill';
 	onSelect: (value: T) => void;
 }
 
@@ -34,7 +36,9 @@ export function openDropdownMenu<T extends string>(config: DropdownMenuConfig<T>
 
 	const doc = config.anchor.ownerDocument;
 	const win = doc.defaultView ?? window;
+	const pill = config.shape === 'pill';
 	const menu = doc.body.createDiv({ cls: 'lifeline-menu' });
+	if (pill) menu.classList.add('is-pill');
 	menu.setAttribute('role', 'menu');
 	const list = menu.createDiv({ cls: 'lifeline-menu-list' });
 
@@ -102,7 +106,7 @@ export function openDropdownMenu<T extends string>(config: DropdownMenuConfig<T>
 	};
 
 	config.anchor.setAttribute('aria-expanded', 'true');
-	config.anchor.classList.add('lifeline-menu-open');
+	if (!pill) config.anchor.classList.add('lifeline-menu-open');
 	activeMenu = { anchor: config.anchor, close };
 	doc.addEventListener('mousedown', onPointerDown, true);
 	doc.addEventListener('keydown', onKeyDown, true);
@@ -124,10 +128,12 @@ export function openDropdownMenu<T extends string>(config: DropdownMenuConfig<T>
 		'--lifeline-menu-max-height': `${Math.min(360, available)}px`,
 	});
 	menu.classList.toggle('is-above', openUp);
-	config.anchor.classList.toggle('lifeline-menu-open-up', openUp);
+	if (!pill) config.anchor.classList.toggle('lifeline-menu-open-up', openUp);
 
 	const menuRect = menu.getBoundingClientRect();
-	const top = openUp ? rect.top - menuRect.height + 1 : rect.bottom - 1;
+	const top = openUp
+		? rect.top - menuRect.height - (pill ? 4 : -1)
+		: rect.bottom + (pill ? 4 : -1);
 	const left = Math.max(8, Math.min(rect.left, win.innerWidth - menuRect.width - 8));
 	menu.setCssProps({ left: `${left}px`, top: `${top}px`, visibility: '' });
 

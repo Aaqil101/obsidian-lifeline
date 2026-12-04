@@ -2325,29 +2325,33 @@
     gap: 8px;
     min-width: 120px;
     max-width: 260px;
-    height: var(--input-height, 30px);
+    height: auto;
+    min-height: 0;
     margin: 0;
-    padding: 0 8px 0 10px;
+    padding: 9px 14px;
     border: 1px solid var(--background-modifier-border);
-    border-radius: var(--input-radius, 6px);
+    border-radius: 12px;
     background: var(--background-primary);
     color: var(--text-normal);
     font-family: inherit;
-    font-size: var(--font-ui-small, 13px);
-    line-height: 1;
+    font-size: 13px;
+    line-height: 1.2;
     cursor: pointer;
 }
 .lifeline-menu-dropdown:hover {
     background: var(--background-modifier-hover);
 }
 .lifeline-menu-dropdown[aria-expanded="true"] {
-    border-color: var(--background-modifier-border-hover, var(--text-muted));
+    background: var(--background-primary);
+    border-color: var(--background-modifier-border);
 }
 .lifeline-menu-dropdown:focus-visible {
     outline: 2px solid var(--interactive-accent);
     outline-offset: 2px;
 }
 .lifeline-menu-dropdown-label {
+    flex: 1 1 auto;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2395,6 +2399,9 @@
 .lifeline-menu.is-above {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
+}
+.lifeline-menu.is-pill {
+    border-radius: 12px;
 }
 .lifeline-menu-list {
     display: flex;
