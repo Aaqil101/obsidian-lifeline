@@ -33,7 +33,7 @@ export function renderViewsPage(host: SettingsHost, containerEl: HTMLElement): v
 	new Setting(card)
 		.setName('Views in notes')
 		.setDesc(
-			'Draw a live view in place of the entries in each note, with search and a layout picker, and keep the entries in a companion data note beside it. Changes apply on the next sync.',
+			'Draw a live view in place of the entries in each note, with search and a layout picker, and keep the entries in a companion data note beside it. No community plugin, script folder, or styles folder is needed. Changes apply on the next sync, and an old install is migrated once on launch.',
 		)
 		.addToggle((toggle) =>
 			toggle.setValue(settings.noteViews).onChange(async (on) => {

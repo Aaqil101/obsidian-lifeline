@@ -287,6 +287,10 @@ The dashboard repaints after every sync, and section, limit, hero, and crop chan
 
 **Views in notes** is an opt-in toggle, off by default, on the **Notes → Views in notes** sub-page. When it's on, a live view replaces the entry list in Channels.md, in every playlist note, in Watch Later.md, and in the two liked notes, and the entries themselves move into the companion data note beside each note (see [Where the entries live](#where-the-entries-live)). Each note type keeps its own native block: `lifeline-channels`, `lifeline-playlists`, `lifeline-watchlater`, `lifeline-liked`, and `lifeline-liked-music`. The views need no community plugin. Turning the toggle off removes the view blocks from the notes and folds the entries back into them.
 
+### Upgrading from 0.4.0
+
+The first launch after the update rewrites the generated notes onto the native blocks, with no API calls and no quota. It also removes the old generated `.js` and `.css` files and drops the retired **Script folder** and **Styles folder** settings. If the vault has no sync state, the backup is incomplete, or the output folder is unset, the note rewrite waits for the next launch. The migration is safe to retry and never changes the bullet schema, frontmatter, or companion data-note layout.
+
 Each note type has its own layout row on the same sub-page: **Channels layout**, **Playlists layout**, **Watch Later layout**, **Liked videos layout**, and **Liked music layout**. Each offers Poster, Chips, or Table.
 
 - **Poster** (default): cards.

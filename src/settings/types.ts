@@ -447,6 +447,9 @@ export interface LifelineSettings {
 	/** One-time bookkeeping: the first sync that made Shorts probes showed the
 	 *  disclosure Notice. Internal, not a settings row. */
 	shortsNoticeShown: boolean;
+	/** Internal: the note-format migration marker. 0 means the one-time
+	 *  legacy-asset migration has not run; 1 means it has. Not a settings row. */
+	formatVersion: number;
 	/** Avatar at the end of every Channels.md bullet. Not gated on the views
 	 *  toggle: images live in the bullets, so they need no Dataview. */
 	channelAvatars: ImageMode;
@@ -508,6 +511,7 @@ export const DEFAULT_SETTINGS: LifelineSettings = {
 	removedVideosMode: DEFAULT_REMOVED_MODE,
 	removedVideoOverrides: {},
 	shortsNoticeShown: false,
+	formatVersion: 0,
 	channelAvatars: 'off',
 	videoThumbnails: 'off',
 	blurredThumbnailVideos: [],

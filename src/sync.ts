@@ -1266,6 +1266,43 @@ export async function rewritePlaylistNotes(
 	return { rewritten, errors };
 }
 
+/**
+ * Rebuild Channels.md (and its companion when views are on) from current state,
+ * with no network and no quota. The migration uses this once after the native
+ * view fences replace the old DataviewJS blocks.
+ */
+export async function rewriteChannelsNote(plugin: LifelinePlugin): Promise<void> {
+	if (plugin.stateLoadError) throw new SyncError('io', 'state', plugin.stateLoadError);
+	const unset = unsetFolders(plugin.settings);
+	if (unset.length > 0) {
+		throw new SyncError('io', 'settings', `Set these folders in Lifeline settings first: ${unset.join(', ')}.`);
+	}
+	const settings = plugin.settings;
+	const state = plugin.state;
+	const vault = plugin.app.vault;
+	const paths = outputPaths(settings.outputFolder, settings.imagesFolder);
+	const now = state.lastSync ? new Date(state.lastSync.at) : new Date();
+	const journal = collectJournalDates(vault, settings);
+	const viewBlock = settings.noteViews ? noteViewBlock('channels') : undefined;
+	const available = await localChannelImageBases(plugin, paths);
+	const images: BulletImages = { mode: settings.channelAvatars, available };
+	await writeGeneratedNote(
+		plugin.app,
+		paths.channels,
+		renderChannelsNote(
+			state,
+			now,
+			settings.channelsFields,
+			viewBlock,
+			images,
+			journal,
+			settings.noteChunkSize,
+		),
+		viewBlock ? (bullets) => renderChannelsDataNote(now, bullets) : null,
+	);
+	plugin.notifyViewsChanged();
+}
+
 /** Ids whose notes a rewrite may touch: the tracked set, resolved offline. */
 export function offlineTrackedIds(settings: LifelineSettings, state: SyncState): Set<string> {
 	const ids =
@@ -1299,6 +1336,16 @@ async function localPlaylistImageBases(
 ): Promise<ReadonlySet<string>> {
 	if (plugin.settings.videoThumbnails !== 'download') return NO_THUMBNAILS;
 	return listBases(plugin.app.vault, `${paths.thumbnails}/${record.fileName}`);
+}
+
+async function localChannelImageBases(
+	plugin: LifelinePlugin,
+	paths: OutputPaths,
+): Promise<ReadonlySet<string>> {
+	if (plugin.settings.channelAvatars !== 'download') return NO_THUMBNAILS;
+	const avatars = await listBases(plugin.app.vault, paths.avatars);
+	const banners = await listBases(plugin.app.vault, paths.banners);
+	return new Set([...avatars, ...banners]);
 }
 
 /**

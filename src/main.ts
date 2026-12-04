@@ -16,6 +16,7 @@ import { SyncLogModal } from './ui/syncLogModal';
 import { registerNoteChunkStyle } from './noteChunkStyle';
 import { readSyncLog, removeLegacySyncLog } from './syncLog';
 import { adoptCatalog, mergeCatalog, runSync, writeDashboardNote } from './sync';
+import { runLegacyMigration } from './migration';
 import { listOwnedPlaylists, listPlaylistsByIds, listSubscriptions, QuotaTracker } from './youtubeApi';
 import { isSystemPlaylistId } from './systemPlaylists';
 import {
@@ -133,6 +134,15 @@ export default class LifelinePlugin extends Plugin {
 		const storedChunkSize = this.settings.noteChunkSize;
 		this.settings.noteChunkSize = normalizeNoteChunkSize(storedChunkSize);
 		const chunkSizeChanged = this.settings.noteChunkSize !== storedChunkSize;
+		// Note-format migration marker: a missing or hand-edited value starts at
+		// 0, which lets the legacy-asset migration run once on the next launch.
+		const storedFormatVersion = this.settings.formatVersion;
+		const parsedFormatVersion =
+			typeof storedFormatVersion === 'number' ? storedFormatVersion : Number(storedFormatVersion);
+		this.settings.formatVersion = Number.isFinite(parsedFormatVersion)
+			? Math.max(0, Math.floor(parsedFormatVersion))
+			: 0;
+		const formatVersionChanged = this.settings.formatVersion !== storedFormatVersion;
 		// Persist the migrations once, and only when a legacy or retired key was
 		// actually found. Startup stays read-only on every other load, and the
 		// stale noteTables, noteLayout, and dashboardNote keys are purged from
@@ -145,7 +155,8 @@ export default class LifelinePlugin extends Plugin {
 			dashboardModeChanged ||
 			normalizedLayouts ||
 			removedSettingsChanged ||
-			chunkSizeChanged
+			chunkSizeChanged ||
+			formatVersionChanged
 		) {
 			await this.saveSettings();
 		}
@@ -171,6 +182,16 @@ export default class LifelinePlugin extends Plugin {
 			}
 		}
 		if (this.stateLoadError) new Notice(this.stateLoadError, 15000);
+		// One-time upgrade from the DataviewJS note views: rewrite the generated
+		// notes onto the native fences, then remove the retired script and
+		// stylesheet files. Offline, and skipped until the state and folders are
+		// complete.
+		try {
+			await runLegacyMigration(this);
+		} catch (err) {
+			console.error('Lifeline: legacy migration failed', err);
+			new Notice('Lifeline: the note migration will retry on the next launch.', 10000);
+		}
 		this.auth = new AuthManager(this);
 
 		this.addSettingTab(new LifelineSettingTab(this.app, this));
