@@ -2395,6 +2395,9 @@
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
 }
+.lifeline-menu.is-pill {
+    border-radius: 12px;
+}
 .lifeline-menu-list {
     display: flex;
     flex-direction: column;
