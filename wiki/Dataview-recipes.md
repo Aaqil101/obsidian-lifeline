@@ -1,12 +1,10 @@
-# Dataview recipes
-
-Lifeline does not require Dataview, but every entry is written with bracketed inline fields that Dataview can query.
+Lifeline does not require Dataview, But every entry is written with bracketed inline fields that Dataview can query.
 
 Query commands run in the order written (`FROM`, then `FLATTEN`, then `WHERE`), so flatten `file.lists` before filtering.
 
 While **Views in notes** is on, the list entries live in the companion data notes (`Channels.data.md`, `Playlists/<name>.data.md`), so queries that read rows should name the output folder or the companion rather than one note. The recipes below work either way: a note with no companion keeps its own lists.
 
-## Every video across playlists and Watch Later
+## Every Video Across Playlists and Watch Later
 
 ```dataview
 TABLE WITHOUT ID v.title AS Video, v.channel AS Channel, v.date AS Added
@@ -16,7 +14,7 @@ WHERE v.title
 SORT v.date DESC
 ```
 
-## All subscriptions, with status
+## All Subscriptions, with Status
 
 The `WHERE` clause uses the ID field, so **Channel ID** must stay on.
 
@@ -27,7 +25,7 @@ FLATTEN file.lists AS v
 WHERE v.id
 ```
 
-## Biggest channels, by subscribers
+## Biggest Channels, by Subscribers
 
 This needs the **Subscribers** and **Views** fields on.
 
@@ -39,7 +37,7 @@ WHERE v.subscribers
 SORT v.subscribers DESC
 ```
 
-## Watch Later only
+## Watch Later Only
 
 ```dataview
 LIST WITHOUT ID v.title
@@ -48,7 +46,7 @@ FLATTEN file.lists AS v
 WHERE v.title AND (file.name = "Watch Later" OR file.name = "Watch Later.data")
 ```
 
-## Saved playlists only
+## Saved Playlists Only
 
 ```dataview
 TABLE file.frontmatter.url AS Link, file.frontmatter.video_count AS Videos
@@ -56,7 +54,7 @@ FROM "95 - Notes/YouTube/Playlists"
 WHERE saved
 ```
 
-## Targeting companion notes
+## Targeting Companion Notes
 
 To query only the bullet rows, target the companion data notes:
 
@@ -70,7 +68,7 @@ WHERE v.title
 
 Change `95 - Notes/YouTube` to your own **Output folder**.
 
-## Related pages
+## Related Pages
 
 - [What gets written](What-gets-written)
 - [Views in notes](Views-in-notes)

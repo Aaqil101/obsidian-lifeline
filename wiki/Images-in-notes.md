@@ -1,5 +1,3 @@
-# Images in notes
-
 Two opt-in image settings live under **Images**:
 
 - **Channel avatars and banners** adds `avatar_url` and `banner_url` to each channel bullet, and `avatar` and `banner` once a file is downloaded.
@@ -9,7 +7,7 @@ Image fields are inline data in the bullet, not `![[...]]` embeds. The views dra
 
 The channel image fields can each be dropped with the **Avatar** and **Banner** checkboxes under **Channels.md fields**.
 
-## Channels without a row in Channels.md
+## Channels Without a Row in Channels.Md
 
 A channel you are not subscribed to has no row in Channels.md, so a video bullet carries that channel's `avatar_url` itself, and the view draws it from there.
 
@@ -49,7 +47,7 @@ A removed or unavailable video's downloaded thumbnail is deleted on the next syn
 
 A video or channel renamed upstream leaves its old file under the old title. That copy is swept on the next sync, along with any file for a purged entry.
 
-## Where Download saves files
+## Where Download Saves Files
 
 - Channel avatars go to `<Images folder>/avatars/`.
 - Channel banners go to `<Images folder>/banners/`.
@@ -57,7 +55,7 @@ A video or channel renamed upstream leaves its old file under the old title. Tha
 
 **Images folder** appears when either image setting is set to Download. Leave it empty to keep the files under your output folder. The folder must be inside the vault.
 
-## Download failures
+## Download Failures
 
 A first sync with Download fetches images a few at a time, before it writes the notes. If the connection drops partway, Lifeline stops downloading, logs one warning, and still writes the notes.
 
@@ -77,7 +75,7 @@ Image downloads cost no API quota. Thumbnail URLs are built from the video ID. T
 
 With Link, opening a note loads each image from Google's image hosts, which reveals the note you opened and your IP address. With Download, the same images are fetched once during sync. After that, opening a note requests nothing, and the views never fetch anything themselves. See [Security and privacy](Security-and-privacy).
 
-## Related pages
+## Related Pages
 
 - [Settings](Settings)
 - [What gets written](What-gets-written)

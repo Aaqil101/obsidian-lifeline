@@ -1,5 +1,3 @@
-# Dashboard
-
 The dashboard is opt-in. Under **Notes → Dashboard**, choose **Dashboard location**:
 
 | Choice | Result |
@@ -12,7 +10,7 @@ The dashboard no longer needs the community [Dataview](https://github.com/blacks
 
 The tab opens from the dashboard ribbon icon or **Lifeline: Open dashboard**. It follows the same live updates as the note, and reveals or opens note tabs for internal links instead of replacing the dashboard.
 
-## The note
+## The Note
 
 In Note mode, `Dashboard.md` holds frontmatter and one `lifeline-dashboard` block. There are no headings, because the hero carries the title.
 
@@ -32,10 +30,10 @@ The hero shows:
 
 - The title and a status badge: **Synced**, **Synced with issues**, **Sync failed**, or **Never synced**.
 - The last sync line with counts.
-- KPI chips for channels, playlists, videos, and **New since sync**.
+- KPI chips for channels, Playlists, videos, and **New since sync**.
 - The first three chips open Channels.md or scroll to the playlists panel.
 
-### Hero banner
+### Hero Banner
 
 By default, the hero shows the top four channel banners in a mosaic. Under **Dashboard → Hero banner**, you can pick one channel instead, and its banner fills the hero.
 
@@ -61,7 +59,7 @@ A **Table / Cards** pill toggle:
 - Both modes stop at **Playlist cards** (default 6).
 - The two liked notes are excluded from this panel, the new-since-sync feed, and the playlist and video counts.
 
-### Top channels
+### Top Channels
 
 The same toggle:
 
@@ -69,7 +67,7 @@ The same toggle:
 - Table lists channels by subscribers.
 - Both modes stop at **Top channels** (default 10).
 
-## Panel toggles and limits
+## Panel Toggles and Limits
 
 Four toggles under **Notes → Dashboard** turn each panel on or off:
 
@@ -87,16 +85,16 @@ Four toggles under **Notes → Dashboard** turn each panel on or off:
 
 Counts are formatted like YouTube (`109M`, `4.67K`). Hover a number to see the full value.
 
-## Refreshing and opening
+## Refreshing and Opening
 
 The dashboard repaints after every sync, and section, limit, hero, and crop changes take effect immediately.
 
-- In Note mode, rewrite the note with **Create dashboard note**, **Refresh dashboard note**, or the refresh icon on the Dashboard sub-page.
-- In Tab mode, open the tab from the dashboard ribbon icon, **Lifeline: Open dashboard**, or the tab icon on the Dashboard sub-page.
+- In Note mode, rewrite the note with **Create dashboard note**, **Refresh dashboard note**, or the refresh icon on the Dashboard subpage.
+- In Tab mode, open the tab from the dashboard ribbon icon, **Lifeline: Open dashboard**, or the tab icon on the Dashboard subpage.
 
 The dashboard makes no API calls of its own and writes no script or stylesheet into the vault.
 
-## Related pages
+## Related Pages
 
 - [Settings](Settings)
 - [Views in notes](Views-in-notes)

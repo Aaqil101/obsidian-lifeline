@@ -1,8 +1,6 @@
-# Installation
-
 Lifeline is a **desktop-only** Obsidian plugin. It requires Obsidian **1.14.0 or newer** and a desktop operating system, because the Google OAuth flow uses a loopback redirect on `127.0.0.1`.
 
-## Option A: Community plugins browser (recommended)
+## Option a: Community Plugins Browser (Recommended)
 
 1. Open **Settings → Community plugins** and make sure restricted mode is off.
 2. Select **Browse**, search for **Lifeline**, and install it.
@@ -24,7 +22,7 @@ Use this to test a beta build before it reaches the community catalog.
 2. Copy them into `<YourVault>/.obsidian/plugins/lifeline/`.
 3. Reload Obsidian and enable **Lifeline** under **Settings → Community plugins**.
 
-## After install
+## After Install
 
 1. Create your own Google OAuth client. Follow [Google Cloud setup](Google-Cloud-setup).
 2. Store the client ID and client secret in Obsidian, then authenticate. Follow [Connect Obsidian](Connect-Obsidian).
@@ -34,7 +32,7 @@ Use this to test a beta build before it reaches the community catalog.
 
 The first sync creates the output folder if it does not exist. Everything is backed up by default on the first sync, and you can turn individual playlists off later.
 
-## Troubleshooting installation
+## Troubleshooting Installation
 
 - **The plugin does not load:** confirm `main.js` and `manifest.json` are at the top level of `<YourVault>/.obsidian/plugins/lifeline/`, then reload Obsidian.
 - **The command is missing:** enable the plugin under **Settings → Community plugins**.

@@ -1,10 +1,8 @@
-# Lifeline
-
 Back up your YouTube subscriptions, playlists, and Watch Later list into Markdown notes in your Obsidian vault. Because accounts get banned, but vaults don't.
 
 Lifeline is a **desktop-only** Obsidian plugin. It uses the YouTube Data API v3 with your own Google OAuth credentials, so your quota and your data stay under your control.
 
-## What it backs up
+## What It Backs Up
 
 - **Channels.md**: every channel you are subscribed to, as Dataview-queryable fields.
 - **Playlists/\*.md**: one note per playlist you choose to back up.
@@ -15,9 +13,9 @@ Lifeline is a **desktop-only** Obsidian plugin. It uses the YouTube Data API v3 
 
 All output is plain Markdown inside your vault. There are no proprietary formats and no databases. Lifeline never downloads videos and has no telemetry.
 
-## Start here
+## Start Here
 
-| I want to... | Read |
+| I want to… | Read |
 | --- | --- |
 | Install Lifeline | [Installation](Installation) |
 | Create my own Google credentials | [Google Cloud setup](Google-Cloud-setup) |
@@ -29,7 +27,7 @@ All output is plain Markdown inside your vault. There are no proprietary formats
 | Change how notes look | [Views in notes](Views-in-notes) |
 | Download avatars and thumbnails | [Images in notes](Images-in-notes) |
 | Query the backup with Dataview | [Dataview recipes](Dataview-recipes) |
-| Check quota and sync behavior | [Syncing and quota](Syncing-and-quota) |
+| Check quota and sync behaviour | [Syncing and quota](Syncing-and-quota) |
 | Fix a problem | [Troubleshooting](Troubleshooting) |
 | Upgrade an older install | [Upgrading](Upgrading) |
 
@@ -43,4 +41,4 @@ YouTube accounts get terminated, playlists get emptied, and videos disappear wit
 - [Releases](https://github.com/Aaqil101/obsidian-lifeline/releases)
 - [Issues](https://github.com/Aaqil101/obsidian-lifeline/issues)
 - [Obsidian community catalog](https://community.obsidian.md/plugins/lifeline)
-- [License](https://github.com/Aaqil101/obsidian-lifeline/blob/master/LICENSE)
+- [Licence](https://github.com/Aaqil101/obsidian-lifeline/blob/master/LICENSE)

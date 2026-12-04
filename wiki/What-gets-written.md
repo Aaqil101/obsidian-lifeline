@@ -1,5 +1,3 @@
-# What gets written
-
 Lifeline writes plain Markdown into your vault. Folder names are configurable, so the tree below uses the default output folder as an example.
 
 ```
@@ -35,7 +33,7 @@ Lifeline writes plain Markdown into your vault. Folder names are configurable, s
 
 The **Images folder** defaults to the output folder, so its images land in `95 - Notes/YouTube/thumbnails/`, `avatars/`, and `banners/`.
 
-## Where the entries live
+## Where the Entries Live
 
 With **Views in notes** on, a generated note keeps its frontmatter, its heading, and its view block, and its bullets move into a companion data note beside it: `Channels.md` with `Channels.data.md`, `Playlists/Favorites.md` with `Playlists/Favorites.data.md`.
 
@@ -47,7 +45,7 @@ That is what keeps a note fast to open. A note holding a few hundred field-heavy
 - Turning **Views in notes** off folds the bullets back into the note and deletes the companion, either immediately when you switch the toggle off or on the next sync.
 - An install with **Views in notes** off keeps the old single-file layout, byte for byte.
 
-## Channels.md entries
+## Channels.Md Entries
 
 Each channel is one list item with Dataview inline fields:
 
@@ -61,7 +59,7 @@ Each channel is one list item with Dataview inline fields:
 
 Channels.md frontmatter carries `type: lifeline-channels`, `channel_count`, and `last_synced`.
 
-## Playlist entries
+## Playlist Entries
 
 Each video is a single list item with Dataview inline fields:
 
@@ -92,18 +90,18 @@ last_synced: 2026-12-04T09:00:00
 
 Liked notes use `type: lifeline-liked` and otherwise keep the same fields.
 
-## Liked videos and Liked music
+## Liked Videos and Liked Music
 
 Two opt-in toggles under **Playlists → Backed-up playlists → System lists** back up the lists YouTube gives you no export for:
 
 - **Liked Videos** (`LL`) writes `Liked Videos.md` from the thumbs-up list.
 - **Liked Music** (`LM`) writes `Liked Music.md` from YouTube Music's liked songs.
 
-Both are off by default. They are read through the same `playlistItems.list` path as any other playlist, so every bullet keeps a real `date` from the day the item was added. Removed entries, Shorts fields, video bullet fields, thumbnails, and channel faces all behave exactly as they do in a playlist note. Their frontmatter type is `lifeline-liked`, which keeps them out of the Dashboard's playlist count, playlists panel, and new-since-sync feed.
+Both are off by default. They are read through the same `playlistItems.list` path as any other playlist, so every bullet keeps a real `date` from the day the item was added. Removed entries, Shorts fields, video bullet fields, thumbnails, and channel faces all behave exactly as they do in a playlist note. Their frontmatter type is `lifeline-liked`, Which keeps them out of the Dashboard's playlist count, playlists panel, and new-since-sync feed.
 
 The two ids are undocumented, so Google could refuse them without notice. A refusal costs that one list for that run; the other lists still sync, and the existing note stays on disk. Turning a toggle off stops the fetch and leaves the note as a backup.
 
-## Removed videos
+## Removed Videos
 
 A video that leaves a playlist upstream stays in `state/playlists.json` as part of the backup. **Playlists → Removed videos in notes** decides what the note does with it:
 
@@ -111,7 +109,7 @@ A video that leaves a playlist upstream stays in `state/playlists.json` as part 
 - [title:: [Video Title](https://www.youtube.com/watch?v=abc123)] [channel:: [Blender Guru](https://www.youtube.com/channel/UCxyz)] [date:: 2026-01-05] [removed:: true] [removed_on:: 2026-02-14]
 ```
 
-- **Keep** (default): the removed video stays in the note as a bullet after the live videos, marked `removed` and, when known, `removed_on`. Every other field stays as it was, the thumbnail is never downloaded again, and any local thumbnail already on disk is deleted. The bullet then carries `thumbnail_url` only, so its picture still draws online.
+- **Keep** (default): The removed video stays in the note as a bullet after the live videos, marked `removed` and, when known, `removed_on`. Every other field stays as it was, the thumbnail is never downloaded again, and any local thumbnail already on disk is deleted. The bullet then carries `thumbnail_url` only, so its picture still draws online.
 - **Count only**: the bullet disappears and only `removed_count` reports it.
 
 Frontmatter records the resolved choice as `removed_mode: keep` or `removed_mode: count`. The full workflow, including per-playlist overrides, purge, restore, and the archive, is on [Playlists](Playlists).
@@ -135,9 +133,9 @@ There are three choices:
 - **Up to 3 minutes**: length only, no request. YouTube-labelled Shorts run up to 3 minutes, so this catches them, but an ordinary video under 3 minutes is mislabelled. Use it when you want a filter without the page requests.
 - **Off**: no fields, no requests, and the next sync strips both fields from the bullets.
 
-The first sync that looks a video up raises one notice naming this setting, then never again. Changing the choice needs one sync to add or strip the fields. The fields are written whether or not **Views in notes** is on: the note carries the data, and the view only draws it.
+The first sync that looks a video upraises one notice naming this setting, then never again. Changing the choice needs one sync to add or strip the fields. The fields are written whether or not **Views in notes** is on: the note carries the data, and the view only draws it.
 
-## Video bullet fields
+## Video Bullet Fields
 
 **Video bullet fields** under **Notes** adds optional facts to playlist and Watch Later bullets. All three are on by default, so a fresh install records them; turning one off strips its field on the next sync. An existing vault picks up the defaults on upgrade and rewrites its playlist notes once on the next sync:
 
@@ -153,7 +151,7 @@ Duration and `short` are deliberately not part of this checklist. They follow **
 
 The note views draw `blocked` as a red **Blocked** badge and `upcoming` as an amber **Upcoming** badge in Cinema, Ticket, and Ledger. `live` is not drawn.
 
-## Long notes
+## Long Notes
 
 **Long-note chunking** under **Notes** keeps notes with thousands of bullets responsive. Obsidian renders a Markdown list as one block in a single shot and keeps it in the DOM, so one giant bullet list makes a note slow to open and scroll. Lifeline writes the bullets as independent lists every N items instead, which lets the reading view load and unload the note in blocks.
 
@@ -162,7 +160,7 @@ The note views draw `blocked` as a red **Blocked** badge and `upcoming` as an am
 - The change applies on the next sync. Every bullet is still a normal list item, so `file.lists`, the note views, the Dashboard, and Dataview queries are unchanged. With **Views in notes** on, the chunking applies to the companion data note, which is where the bullet list now sits.
 - Setting it to `0` restores the single-list output on the next sync.
 
-## Journal links
+## Journal Links
 
 **Journal folder** under **Notes** is required. It controls whether a bullet's date becomes a wikilink:
 
@@ -171,7 +169,7 @@ The note views draw `blocked` as a red **Blocked** badge and `upcoming` as an am
 
 Dated fields are the playlist `date` and Watch Later `date`, `removed_on` on a removed bullet, plus Channels.md `subscribed_on`. `first_seen` and `last_seen` are sync bookkeeping and never link. The check runs at sync time, so the next sync after a daily note appears updates the links.
 
-## Note types
+## Note Types
 
 | Note | Frontmatter `type` | Purpose |
 | --- | --- | --- |
@@ -181,7 +179,7 @@ Dated fields are the playlist `date` and Watch Later `date`, `removed_on` on a r
 | Companion data note | `lifeline-data` | The bullet block, while Views in notes is on. |
 | Dashboard.md | `lifeline-dashboard` | The native dashboard note. |
 
-## Related pages
+## Related Pages
 
 - [Playlists](Playlists)
 - [Views in notes](Views-in-notes)

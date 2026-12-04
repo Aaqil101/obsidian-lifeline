@@ -1,6 +1,4 @@
-# Views in notes
-
-**Views in notes** is an opt-in toggle, off by default, on the **Notes → Views in notes** sub-page.
+**Views in notes** is an opt-in toggle, off by default, on the **Notes → Views in notes** subpage.
 
 When it is on, a live view replaces the entry list in `Channels.md`, in every playlist note, in `Watch Later.md`, and in the two liked notes. The entries themselves move into the companion data note beside each note. See [Where the entries live](What-gets-written#where-the-entries-live).
 
@@ -16,7 +14,7 @@ The views need no community plugin. Turning the toggle off removes the view bloc
 
 ## Layouts
 
-Each note type has its own layout row on the same sub-page: **Channels layout**, **Playlists layout**, **Watch Later layout**, **Liked videos layout**, and **Liked music layout**. Each offers Poster, Chips, or Table.
+Each note type has its own layout row on the same subpage: **Channels layout**, **Playlists layout**, **Watch Later layout**, **Liked videos layout**, and **Liked music layout**. Each offers Poster, Chips, or Table.
 
 ### Poster (default)
 
@@ -30,7 +28,7 @@ Cards.
 One row per entry.
 
 - **Channels.md**: *Split* rows show the avatar and name on the left, and the counts and `subscribed since` date in a tinted pane on the right.
-- **Video lists**: *Ticket* rows show the thumbnail, a two-line title, the channel and its avatar, the upload date, and the added date on a tear-off stub.
+- **Video lists**: *Ticket* rows show the thumbnail, a two-line title, the channel, and its avatar, the upload date, and the added date on a tear-off stub.
 
 ### Table
 
@@ -50,14 +48,14 @@ Every view has a toolbar:
 - **Shorts control** (All, Videos, Shorts) appears in the video views once the note carries a `short` field. It filters the rows, the search count, and the paging immediately, and writes **Shorts in views** under **Views in notes**, so the dashboard feed and every open video view follow with no sync. **All** is the default, so nothing is hidden until you choose otherwise. It stays hidden on Channels.md and on a note where **Identify Shorts** has not classified anything yet.
 - **Removed control** (All, Live, Removed) appears in the video views once the note carries a `removed` bullet, which a playlist in **Keep** mode writes. **Live** is the default and hides removed videos, **All** shows them beside the live ones, and **Removed** shows only them. It filters the rows, the search count, and the paging immediately, and writes **Removed in views** under **Views in notes**, so every open video view follows with no sync. It stays hidden on Channels.md, on a note in **Count only** mode, and on a note whose removed entries were all purged.
 - **Sort order** under **Views in notes** sets the order by date: **Newest first** (default) or **Oldest first**. Entries without a date go last. This setting is read at render time.
-- **Refresh entries** (icon only) re-reads the note's bullets, for when you edit them by hand. A sync, a settings change, or a hand edit repaints the view automatically, so the button is only a fallback.
+- **Refresh entries** (icon only) rereads the note's bullets, for when you edit them by hand. A sync, a settings change, or a hand edit repaints the view automatically, so the button is only a fallback.
 - A count such as `Showing 10 of 412 channels`, or `Found 3 of 412 channels` while searching.
 
 ## Paging
 
 Each view paints one page of entries and puts the rest behind a **Show more** button. The page holds 10 entries by default. Change it with **Items per page**, and it takes effect on the next render.
 
-## Behavior
+## Behaviour
 
 The views read the note's own list entries with the plugin's native parser, so they always match the bullets beneath them. Removed bullets stay in the note as backup; the **Removed** control hides them by default, and a purged entry is never drawn because it is no longer in the note.
 
@@ -71,9 +69,9 @@ Zero API quota cost. Nothing is fetched when a note opens.
 
 The first launch after the update rewrites the generated notes onto the native blocks, with no API calls and no quota. It also removes the old generated `.js` and `.css` files and drops the retired **Script folder** and **Styles folder** settings. If the vault has no sync state, the backup is incomplete, or the output folder is unset, the note rewrite waits for the next launch.
 
-See [Upgrading](Upgrading) for the full migration behavior.
+See [Upgrading](Upgrading) for the full migration behaviour.
 
-## Related pages
+## Related Pages
 
 - [What gets written](What-gets-written)
 - [Dashboard](Dashboard)

@@ -1,18 +1,16 @@
-# Syncing and quota
-
-## Starting a sync
+## Starting a Sync
 
 - **Manual:** command palette → **Lifeline: Sync now**, the ribbon icon (tooltip: **Sync YouTube backup**), or **Sync now** under **Sync** in settings.
 - **Automatic:** on Obsidian startup, Lifeline syncs once if the last successful sync is older than **Sync interval (hours)** (default 20). This is **not a background scheduler**, so nothing syncs while Obsidian is closed.
 
-## Status bar
+## Status Bar
 
 The status bar shows ✓, ⚠, or ✗ and the time of the last sync.
 
 - Select it to open the sync log.
 - Hover for a summary of channels, playlists, videos, quota units, and error kinds.
 
-## Sync log
+## Sync Log
 
 The **Open sync log** command and the status bar both open it. It is a read-only view of `sync-log.json` in the plugin folder.
 
@@ -39,15 +37,15 @@ A sync costs roughly:
 
 A playlist of 120 videos costs 3 units. Image downloads cost no quota.
 
-### Quota soft limit
+### Quota Soft Limit
 
 **Quota soft limit** (default 8000) is a warning threshold, not a hard stop. A run over it completes and reports a warning. Set a lower value to be warned earlier.
 
-## No background scheduler
+## No Background Scheduler
 
 Lifeline runs at startup when a sync is due, or when you start one. It does not run while Obsidian is closed.
 
-## Related pages
+## Related Pages
 
 - [Settings](Settings)
 - [Troubleshooting](Troubleshooting)

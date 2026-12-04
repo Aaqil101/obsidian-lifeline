@@ -1,8 +1,6 @@
-# Connect Obsidian
-
 Lifeline stores the Google OAuth client ID, client secret, and refresh token through Obsidian's secret storage. They are kept in your operating system's credential store and are never written to a file in your vault.
 
-## 1. Store the credentials
+## 1. Store the Credentials
 
 1. Open **Settings → Lifeline**. The **Google account** group shows **Not connected** until you authenticate.
 2. Select the chevron row **Google credentials**.
@@ -17,18 +15,18 @@ Lifeline stores the Google OAuth client ID, client secret, and refresh token thr
 
 1. Go back to **Settings → Lifeline**.
 2. Select **Authenticate with Google** and approve read-only YouTube access.
-3. The row then reads **Connected**, and the button becomes **Re-authenticate**.
+3. The row then reads **Connected**, and the button becomes **Reauthenticate**.
 
-If you change or publish your Google Cloud app later, select **Re-authenticate** so a fresh refresh token is issued.
+If you change or publish your Google Cloud app later, select **Reauthenticate** so a fresh refresh token is issued.
 
-## 3. Choose the folders
+## 3. Choose the Folders
 
 Under **Notes**:
 
 - **Output folder** is required. Sync asks you to set it if blank. Folder fields suggest matches as you type, or you can select the folder icon to browse. A path that does not exist yet is fine, because the sync creates it.
 - **Journal folder** is required. Dated bullets link to the daily notes in this folder when the matching note exists. A blank journal folder stops sync until you choose one.
 
-## 4. Choose playlists
+## 4. Choose Playlists
 
 Under **Playlists**:
 
@@ -36,7 +34,7 @@ Under **Playlists**:
 - Open **Backed-up playlists** to see the playlists you created and the ones you saved from other channels in separate groups. Toggle any you do not want backed up. Everything is backed up by default on the first sync. The refresh icon reloads the list.
 - For playlists the API misses, expand **Add missing saved playlists**. See [Playlists](Playlists).
 
-## 5. Optional dashboard
+## 5. Optional Dashboard
 
 Under **Notes → Dashboard**, choose **Dashboard location**:
 
@@ -46,7 +44,7 @@ Under **Notes → Dashboard**, choose **Dashboard location**:
 
 See [Dashboard](Dashboard).
 
-## 6. Run the first sync
+## 6. Run the First Sync
 
 Select **Sync now** under **Sync**, use the ribbon icon, or run the command **Lifeline: Sync now**.
 
