@@ -811,6 +811,9 @@ export class NoteViewHost {
 		this.scopeButton.setAttribute('aria-expanded', 'false');
 		this.scopeLabel = el('span', 'lv-select-label', 'All fields');
 		this.scopeButton.appendChild(this.scopeLabel);
+		const chevron = el('span', 'lv-select-chevron');
+		chevron.setAttribute('aria-hidden', 'true');
+		this.scopeButton.appendChild(chevron);
 		this.scopeButton.addEventListener('click', () => this.openScopeMenu());
 		filterRow.appendChild(this.scopeButton);
 		this.syncPlaceholder();
