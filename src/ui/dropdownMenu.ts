@@ -1,10 +1,12 @@
 /**
- * One dropdown popup for the whole plugin. Unlike a native select or an
- * Obsidian Menu, it draws one joined card: rows that share the card's rounded
- * corners, with the active row marked by a tinted background and a left accent
- * bar. It is positioned under its trigger, closes on outside click, Escape,
- * scroll, or resize, and supports arrow-key navigation.
+ * One dropdown popup for the whole plugin. The popup is part of its trigger:
+ * it opens flush under the button, matches its width, and squares off the
+ * touching corners, so the trigger and the options read as one joined card.
+ * The active row keeps a tinted background and a checkmark. The list scrolls
+ * inside the card when it is taller than the space available.
  */
+import { setIcon } from 'obsidian';
+
 export interface DropdownOption<T extends string> {
 	value: T;
 	label: string;
@@ -42,7 +44,12 @@ export function openDropdownMenu<T extends string>(config: DropdownMenuConfig<T>
 		item.setAttribute('role', 'menuitemradio');
 		item.setAttribute('aria-checked', selected ? 'true' : 'false');
 		if (selected) item.classList.add('is-active');
-		item.createSpan({ cls: 'lifeline-menu-item-label', text: option.label });
+		const label = item.createSpan({ cls: 'lifeline-menu-item-label', text: option.label });
+		label.setAttribute('title', option.label);
+		if (selected) {
+			const check = item.createSpan({ cls: 'lifeline-menu-item-check' });
+			setIcon(check, 'check');
+		}
 		item.addEventListener('click', () => {
 			close();
 			if (!selected) config.onSelect(option.value);
@@ -54,6 +61,7 @@ export function openDropdownMenu<T extends string>(config: DropdownMenuConfig<T>
 		activeMenu = null;
 		menu.remove();
 		config.anchor.setAttribute('aria-expanded', 'false');
+		config.anchor.classList.remove('lifeline-menu-open', 'lifeline-menu-open-up');
 		document.removeEventListener('mousedown', onPointerDown, true);
 		document.removeEventListener('keydown', onKeyDown, true);
 		window.removeEventListener('resize', close);
@@ -93,20 +101,32 @@ export function openDropdownMenu<T extends string>(config: DropdownMenuConfig<T>
 	};
 
 	config.anchor.setAttribute('aria-expanded', 'true');
+	config.anchor.classList.add('lifeline-menu-open');
 	activeMenu = { anchor: config.anchor, close };
 	document.addEventListener('mousedown', onPointerDown, true);
 	document.addEventListener('keydown', onKeyDown, true);
 	window.addEventListener('resize', close);
 	window.addEventListener('scroll', close, true);
 
-	menu.setCssProps({ visibility: 'hidden' });
 	const rect = config.anchor.getBoundingClientRect();
-	menu.setCssProps({ '--lifeline-menu-min-width': `${Math.max(180, rect.width)}px` });
+	menu.setCssProps({
+		visibility: 'hidden',
+		'--lifeline-menu-width': `${rect.width}px`,
+		'--lifeline-menu-max-height': `${Math.min(360, Math.max(120, window.innerHeight - 24))}px`,
+	});
+	const initial = menu.getBoundingClientRect();
+	const belowSpace = window.innerHeight - rect.bottom - 8;
+	const aboveSpace = rect.top - 8;
+	const openUp = initial.height > belowSpace && aboveSpace > belowSpace;
+	const available = Math.max(120, openUp ? aboveSpace : belowSpace);
+	menu.setCssProps({
+		'--lifeline-menu-max-height': `${Math.min(360, available)}px`,
+	});
+	menu.classList.toggle('is-above', openUp);
+	config.anchor.classList.toggle('lifeline-menu-open-up', openUp);
+
 	const menuRect = menu.getBoundingClientRect();
-	const gap = 4;
-	const below = rect.bottom + gap;
-	const above = rect.top - menuRect.height - gap;
-	const top = below + menuRect.height <= window.innerHeight - 8 ? below : Math.max(8, above);
+	const top = openUp ? rect.top - menuRect.height + 1 : rect.bottom - 1;
 	const left = Math.max(8, Math.min(rect.left, window.innerWidth - menuRect.width - 8));
 	menu.setCssProps({ left: `${left}px`, top: `${top}px`, visibility: '' });
 
