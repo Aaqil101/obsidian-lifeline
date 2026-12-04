@@ -1113,17 +1113,19 @@
 .lifeline-views .lv-search {
     width: 100%;
     flex: none;
-    min-height: 36px;
-    padding: 0 96px 0 38px;
+    min-height: 0;
+    height: auto;
+    padding: 9px 96px 9px 38px;
     border: 1px solid var(--background-modifier-border);
-    border-radius: 999px;
-    background-color: var(--background-primary);
+    border-radius: 8px;
+    background-color: var(--background-secondary);
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3e%3ccircle cx='11' cy='11' r='7'/%3e%3cpath d='m20 20-3.5-3.5'/%3e%3c/svg%3e");
     background-repeat: no-repeat;
     background-position: 16px center;
     background-size: 15px;
     color: var(--text-normal);
     font-size: 13px;
+    line-height: 1.2;
 }
 .lifeline-views .lv-search:focus {
     outline: none;
@@ -1140,7 +1142,7 @@
     top: 50%;
     transform: translateY(-50%);
     padding: 3px 9px;
-    border-radius: 999px;
+    border-radius: 6px;
     background: var(--background-modifier-hover);
     color: var(--text-muted);
     font-size: 12px;
@@ -1250,13 +1252,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
     padding: 0;
     border: 1px solid var(--background-modifier-border);
-    border-radius: 999px;
-    background: var(--background-primary);
+    border-radius: 8px;
+    background: var(--background-secondary);
     color: var(--text-muted);
     cursor: pointer;
     box-shadow: none;
@@ -1966,16 +1968,16 @@
     box-sizing: border-box;
 }
 .lifeline-views .lv-ledger-table th:nth-child(1) {
-    width: 40%;
+    width: 38%;
 }
 .lifeline-views .lv-ledger-table th:nth-child(2) {
-    width: 30%;
+    width: 26%;
 }
 .lifeline-views .lv-ledger-table th:nth-child(3) {
-    width: 15%;
+    width: 18%;
 }
 .lifeline-views .lv-ledger-table th:nth-child(4) {
-    width: 15%;
+    width: 18%;
 }
 /* Themes that size markdown tables by class (Minimal sets table width auto
    at three classes plus the element) outrank the two-class rule above, which
@@ -2081,16 +2083,21 @@
     min-width: 0 !important;
 }
 .lifeline-views .lv-ledger-table th:nth-child(1) {
-    width: 40% !important;
+    width: 38% !important;
 }
 .lifeline-views .lv-ledger-table th:nth-child(2) {
-    width: 30% !important;
+    width: 26% !important;
 }
 .lifeline-views .lv-ledger-table th:nth-child(3) {
-    width: 15% !important;
+    width: 18% !important;
 }
 .lifeline-views .lv-ledger-table th:nth-child(4) {
-    width: 15% !important;
+    width: 18% !important;
+}
+.lifeline-views .lv-ledger-table td.lv-r,
+.lifeline-views .lv-ledger-date {
+    overflow: visible !important;
+    text-overflow: clip !important;
 }
 .lifeline-views .lv-ledger-table td:nth-child(2) {
     white-space: normal !important;
