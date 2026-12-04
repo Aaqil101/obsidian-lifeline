@@ -1,27 +1,23 @@
 /**
- * Notes: where the notes go, the two folders the generated note-view files
- * land in, and the doors to the Views in notes, Channels.md fields, and
- * Dashboard sub-pages. The dashboard is native; the folders belong only to the
- * opt-in DataviewJS note views.
+ * Notes: where the notes go and the doors to the Views in notes, Channels.md
+ * fields, and Dashboard sub-pages. The native note views need no Dataview
+ * plugin; the folders commit only on blur, so a concurrent sync never reads a
+ * half-typed path.
  *
  * The image rows deliberately live in their own group (images.ts): they are
  * content decisions with a folder of their own, not note structure.
  *
  * Every row here is a `render` definition rather than a native `control` one:
- * the folders commit only on blur, and several rewrite generated scripts when
- * they move. The definition still carries the name and desc, so settings
- * search indexes them.
+ * the folders commit only on blur. The definition still carries the name and
+ * desc, so settings search indexes them.
  */
-import { Notice, Setting, type SettingDefinitionGroup } from 'obsidian';
+import { Setting, type SettingDefinitionGroup } from 'obsidian';
 import { dashboardModeSummary } from '../dashboard/mode';
-import { normalizeScriptsFolder } from '../dashboardScript';
 import {
 	MAX_NOTE_CHUNK_SIZE,
 	normalizeFolder,
 	normalizeNoteChunkSize,
 } from '../markdown';
-import { normalizeStylesFolder } from '../noteViewsScript';
-import { writeNoteViewScripts } from '../sync';
 import { DEFAULT_CHANNELS_FIELDS, DEFAULT_VIDEO_FIELDS } from '../types';
 import { folderSetting } from './folderPicker';
 import { renderDashboardPage } from './dashboardPage';
@@ -51,17 +47,6 @@ export function notesGroup(host: SettingsHost): SettingDefinitionGroup {
 				commit: async (path) => {
 					settings.outputFolder = path;
 					await plugin.saveSettings();
-					// The two video view scripts bake Channels.md's vault path so they
-					// can join channel avatars from it, so a moved output folder has to
-					// re-point them.
-					if (settings.noteViews) {
-						try {
-							await writeNoteViewScripts(plugin);
-						} catch (err) {
-							console.error('Lifeline: could not rewrite the note-view scripts for the new output folder', err);
-							new Notice('Could not write the view scripts.');
-						}
-					}
 				},
 			}),
 	);
@@ -87,72 +72,6 @@ export function notesGroup(host: SettingsHost): SettingDefinitionGroup {
 				commit: async (path) => {
 					settings.journalFolder = path;
 					await plugin.saveSettings();
-				},
-			}),
-	);
-
-	// Folder for the per-view stylesheets the note-view scripts read at render
-	// time (the quotebook.css pattern): lifeline-channels.css,
-	// lifeline-playlists.css, lifeline-watchlater.css, lifeline-liked.css, and
-	// lifeline-liked-music.css. The dashboard stylesheet from an older build is
-	// swept on the same pass; the native dashboard lives in styles.css now.
-	// Commits only on blur/Enter, then rewrites the five view scripts (they
-	// bake their stylesheet's path) and the stylesheets themselves, which also
-	// trash the copies left in the old folder.
-	const stylesFolder = renderRow(
-		'Styles folder',
-		'Receives the five note-view stylesheets: lifeline-channels.css, lifeline-playlists.css, lifeline-watchlater.css, lifeline-liked.css, and lifeline-liked-music.css. Regenerated on every sync, so hand edits are overwritten; a missing file leaves the views unstyled but working.',
-		(setting) =>
-			folderSetting(setting, {
-				app: plugin.app,
-				value: settings.stylesFolder,
-				placeholder: 'Choose a folder',
-				normalize: normalizeStylesFolder,
-				commit: async (path) => {
-					settings.stylesFolder = path;
-					await plugin.saveSettings();
-					// The five note-view scripts bake their stylesheet paths, so
-					// moving the folder re-points and rewrites them. The styles
-					// folder has no other consumer now.
-					if (settings.noteViews) {
-						try {
-							await writeNoteViewScripts(plugin);
-						} catch (err) {
-							console.error('Lifeline: could not rewrite the note-view scripts for the new styles folder', err);
-							new Notice('Could not write the view stylesheet.');
-						}
-					}
-				},
-			}),
-	);
-
-	// Folder for the five generated note-view scripts: lifeline-channels.js,
-	// lifeline-playlists.js, lifeline-watchlater.js, lifeline-liked.js, and
-	// lifeline-liked-music.js. The native dashboard no longer writes a script.
-	// The row lives here rather than on the Dashboard sub-page because it is
-	// shared infrastructure for the note views.
-	const scriptsFolder = renderRow(
-		'Script folder',
-		'Receives the five note-view scripts: lifeline-channels.js, lifeline-playlists.js, lifeline-watchlater.js, lifeline-liked.js, and lifeline-liked-music.js. Regenerated on every sync, so hand edits are overwritten. The dashboard is native and needs no script.',
-		(setting) =>
-			folderSetting(setting, {
-				app: plugin.app,
-				value: settings.dashboardScriptsFolder,
-				placeholder: 'Choose a folder',
-				normalize: normalizeScriptsFolder,
-				commit: async (path) => {
-					settings.dashboardScriptsFolder = path;
-					await plugin.saveSettings();
-					// The five note-view scripts move with this folder, and the
-					// notes bake their paths, so rewrite them now.
-					if (settings.noteViews) {
-						try {
-							await writeNoteViewScripts(plugin);
-						} catch (err) {
-							console.error('Lifeline: could not rewrite the view scripts for the new scripts folder', err);
-							new Notice('Could not write the view scripts.');
-						}
-					}
 				},
 			}),
 	);
@@ -256,8 +175,6 @@ export function notesGroup(host: SettingsHost): SettingDefinitionGroup {
 			chunking,
 			videoFields,
 			views,
-			stylesFolder,
-			scriptsFolder,
 			channelsFields,
 			dashboard,
 		],

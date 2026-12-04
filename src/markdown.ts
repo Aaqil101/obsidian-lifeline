@@ -8,7 +8,7 @@
  *   Watch Later.md       - the designated watch-later substitute playlist
  *   Liked Videos.md      - opt-in backup of the thumbs-up list (system LL)
  *   Liked Music.md       - opt-in backup of YouTube Music's liked songs (LM)
- *   Dashboard.md         - opt-in home note (static summary + DataviewJS sections)
+ *   Dashboard.md         - opt-in home note (native block)
  *
  * The sync log (sync-log.json) lives in the plugin folder, not here.
  *
@@ -383,28 +383,23 @@ export function yamlString(value: string): string {
 	return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
 
-/** One fenced dataviewjs block. */
-export function dataviewBlock(code: string): string {
-	return ['```dataviewjs', code.trimEnd(), '```'].join('\n');
-}
-
 /**
- * Remove the note-view blocks (the five opt-in lifeline-channels/playlists/
- * watchlater/liked/liked-music dv.view() fences) from a note's text, restoring the pre-feature
- * bytes. Each block is exactly three lines plus the blank line `renderNote`
- * pushes after it, so the match takes that trailing blank line too. The
- * dashboard's own dataviewjs blocks name a different view and are untouched.
+ * Remove the note-view blocks from a note's text, restoring the pre-feature
+ * bytes. Both the retired DataviewJS `dv.view()` fences and the native
+ * `lifeline-*` fences are removed, including the two liked notes. Each block is
+ * followed by the blank line `renderNote` pushes after it, so the match takes
+ * that trailing blank line too.
  */
 export function stripNoteViewBlocks(content: string): string {
-	return content.replace(
-		/```dataviewjs\r?\n[^\r\n]*dv\.view\("[^"\r\n]*lifeline-(?:channels|playlists|watchlater)"[^\r\n]*\r?\n```\r?\n(?:\r?\n)?/g,
-		'',
-	);
-}
-
-/** One `dv.view()` call into a generated script, with baked options. */
-export function viewCall(viewName: string, options: Record<string, string | boolean | null | object>): string {
-	return `dv.view(${JSON.stringify(viewName)}, ${JSON.stringify(options)});`;
+	return content
+		.replace(
+			/```dataviewjs\r?\n[^\r\n]*dv\.view\("[^"\r\n]*lifeline-(?:channels|playlists|watchlater|liked|liked-music)"[^\r\n]*\r?\n```\r?\n(?:\r?\n)?/g,
+			'',
+		)
+		.replace(
+			/```lifeline-(?:channels|playlists|watchlater|liked|liked-music)\r?\n```\r?\n(?:\r?\n)?/g,
+			'',
+		);
 }
 
 /**
@@ -412,7 +407,7 @@ export function viewCall(viewName: string, options: Record<string, string | bool
  * optional field is included only when its settings toggle is on and the data
  * exists, so the note degrades to just the channel link when everything is off.
  *
- * When `viewBlock` is provided (opt-in DataviewJS views), it renders
+ * When `viewBlock` is provided (opt-in native views), it renders
  * directly under the H1, above the bullets. This renderer always writes the
  * bullets; sync splits them into the companion data note (see
  * `splitNoteBullets()` and `dataNotePath()`) so the note a user opens renders
@@ -514,7 +509,7 @@ export function renderChannelsNote(
  * The two counts are disjoint: a video that is both removed and unavailable
  * counts once, under `removed`, so they always add up to the hidden total.
  *
- * When `viewBlock` is provided (opt-in DataviewJS views), it renders
+ * When `viewBlock` is provided (opt-in native views), it renders
  * directly under the H1, above the bullets. This renderer always writes the
  * bullets; sync splits them into the companion data note (see
  * `splitNoteBullets()` and `dataNotePath()`) so the note a user opens renders
@@ -702,7 +697,7 @@ export function renderPlaylistNote(
  * exact bullet block the visible note would otherwise carry, plus the little
  * frontmatter a query needs to find it. Never drawn with a view: the visible
  * note beside it is what a user opens, and this file is only ever read through
- * Dataview's index.
+ * the native view parser.
  *
  * The heading names the note it belongs to, so a user who opens the file by
  * accident knows what it is and where the note they want is.

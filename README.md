@@ -84,7 +84,7 @@ The settings tab has five groups. Chevron rows open sub-pages.
 | Group | Rows |
 | --- | --- |
 | **Google account** | Connection status and **Authenticate with Google** / **Re-authenticate**. Sub-page **Google credentials**: Google client ID, Google client secret, and a **Security notes** button. |
-| **Notes** | **Output folder**, **Journal folder**, **Identify Shorts**, sub-page **Video bullet fields**, sub-page **Views in notes**, **Styles folder**, **Script folder**, sub-page **Channels.md fields**, sub-page **Dashboard**. |
+| **Notes** | **Output folder**, **Journal folder**, **Identify Shorts**, sub-page **Video bullet fields**, sub-page **Views in notes**, sub-page **Channels.md fields**, sub-page **Dashboard**. |
 | **Images** | **Channel avatars and banners**, **Video thumbnails** (each Off, Link, or Download), **Blurred thumbnails**, and **Images folder** (shown only while one of the two modes is Download). |
 | **Playlists** | Sub-page **Backed-up playlists**, **Watch later playlist**, **Removed videos in notes**, and sub-page **Removed videos**. |
 | **Sync** | **Sync interval (hours)** (default 20), **Quota soft limit** (default 8000), and **Sync now**. |
@@ -124,20 +124,6 @@ Default layout. Folder names are configurable, as noted in each comment.
 ├── avatars/                         # Images folder: channel avatars, downloaded channels only (Download mode)
 └── banners/                         # Images folder: channel banners (Download mode)
 
-98 - Organize/Scripts/               # Script folder
-├── lifeline-channels.js             # draws the Channels.md view (opt-in)
-├── lifeline-playlists.js            # draws the playlist-note views (opt-in)
-├── lifeline-watchlater.js           # draws the Watch Later.md view (opt-in)
-├── lifeline-liked.js                # draws the Liked Videos.md view (opt-in)
-└── lifeline-liked-music.js          # draws the Liked Music.md view (opt-in)
-
-98 - Organize/Styles/                # Styles folder
-├── lifeline-channels.css            # read by the Channels.md view (opt-in)
-├── lifeline-playlists.css           # read by the playlist-note views (opt-in)
-├── lifeline-watchlater.css          # read by the Watch Later.md view (opt-in)
-├── lifeline-liked.css               # read by the Liked Videos.md view (opt-in)
-└── lifeline-liked-music.css         # read by the Liked Music.md view (opt-in)
-
 .obsidian/plugins/lifeline/
 ├── data.json                        # settings and collected playlist IDs (no secrets)
 ├── sync-log.json                    # the most recent 200 sync runs
@@ -149,13 +135,13 @@ Default layout. Folder names are configurable, as noted in each comment.
     └── purged.json                  # the removed-video archive
 ```
 
-The Images folder defaults to the output folder, so its images land in `95 - Notes/YouTube/thumbnails/`, `avatars/`, and `banners/`. Lifeline writes the scripts and stylesheets only when the features that use them are on.
+The Images folder defaults to the output folder, so its images land in `95 - Notes/YouTube/thumbnails/`, `avatars/`, and `banners/`. The views need no generated script or stylesheet: they are drawn by the plugin itself.
 
 ### Where the entries live
 
 With **Views in notes** on, a generated note keeps its frontmatter, its heading, and its view block, and its bullets move into a companion data note beside it: `Channels.md` with `Channels.data.md`, `Playlists/Favorites.md` with `Playlists/Favorites.data.md`.
 
-That is what keeps a note fast to open. A note holding a few hundred field-heavy bullets costs Obsidian 150 to 250 ms to render on every open, before the view even runs, because the whole body is parsed. With the bullets in the companion, opening the note renders one view, and the view reads the entries from the companion through Dataview's index.
+That is what keeps a note fast to open. A note holding a few hundred field-heavy bullets costs Obsidian 150 to 250 ms to render on every open, before the view even runs, because the whole body is parsed. With the bullets in the companion, opening the note renders one view, and the view reads the entries from the companion with its own parser.
 
 - The companion carries `type: lifeline-data` and, for a playlist, the same `playlist_id`. It holds exactly the bullets the visible note would otherwise carry, chunked the same way.
 - Dataview queries about channels and videos target the companion, for example `FROM "95 - Notes/YouTube" WHERE type = "lifeline-data"`. Counts, dates, `removed_mode`, and `saved` stay on the visible note.
@@ -299,7 +285,7 @@ The dashboard repaints after every sync, and section, limit, hero, and crop chan
 
 ## Views in notes
 
-**Views in notes** is an opt-in toggle, off by default, on the **Notes → Views in notes** sub-page. When it's on, a live view replaces the entry list in Channels.md, in every playlist note, in Watch Later.md, and in the two liked notes, and the entries themselves move into the companion data note beside each note (see [Where the entries live](#where-the-entries-live)). Each note type has its own script in the **Script folder**: `lifeline-channels.js`, `lifeline-playlists.js`, `lifeline-watchlater.js`, `lifeline-liked.js`, and `lifeline-liked-music.js`. Turning the toggle on requires Dataview. Turning it off removes the view blocks from the notes, deletes the scripts, and folds the entries back into the notes.
+**Views in notes** is an opt-in toggle, off by default, on the **Notes → Views in notes** sub-page. When it's on, a live view replaces the entry list in Channels.md, in every playlist note, in Watch Later.md, and in the two liked notes, and the entries themselves move into the companion data note beside each note (see [Where the entries live](#where-the-entries-live)). Each note type keeps its own native block: `lifeline-channels`, `lifeline-playlists`, `lifeline-watchlater`, `lifeline-liked`, and `lifeline-liked-music`. The views need no community plugin. Turning the toggle off removes the view blocks from the notes and folds the entries back into them.
 
 Each note type has its own layout row on the same sub-page: **Channels layout**, **Playlists layout**, **Watch Later layout**, **Liked videos layout**, and **Liked music layout**. Each offers Poster, Chips, or Table.
 
@@ -322,14 +308,14 @@ Every view has a toolbar:
 - **Shorts control** (All, Videos, Shorts) appears in the video views once the note carries a `short` field. It filters the rows, the search count, and the paging immediately, and writes **Shorts in views** (under **Views in notes**) so the dashboard feed and every open video view follow with no sync. **All** is the default, so nothing is hidden until you choose otherwise. It stays hidden on Channels.md and on a note where **Identify Shorts** has not classified anything yet.
 - **Removed control** (All, Live, Removed) appears in the video views once the note carries a `removed` bullet, which a playlist in **Keep** mode writes. **Live** (the default) hides removed videos, **All** shows them beside the live ones, and **Removed** shows only them. It filters the rows, the search count, and the paging immediately, and writes **Removed in views** (under **Views in notes**) so every open video view follows with no sync. It stays hidden on Channels.md, on a note in **Count only** mode, and on a note whose removed entries were all purged.
 - **Sort order** (under **Views in notes**) sets the order by date: **Newest first** (default) or **Oldest first**. Entries without a date go last. This setting is read at render time.
-- **Refresh entries** (icon only) re-reads the note's bullets, for when you edit them by hand.
+- **Refresh entries** (icon only) re-reads the note's bullets, for when you edit them by hand. A sync, a settings change, or a hand edit repaints the view automatically, so the button is only a fallback.
 - A count such as `Showing 10 of 412 channels`, or `Found 3 of 412 channels` while searching.
 
 Each view paints one page of entries and puts the rest behind a **Show more** button. The page holds 10 entries by default. Change it with **Items per page**, and it takes effect on the next render.
 
-The views read the note's own list entries (`dv.current().file.lists`), so they always match the bullets beneath them. Removed bullets stay in the note as backup; the **Removed** control hides them by default, and a purged entry is never drawn because it is no longer in the note. Dates that are journal links stay clickable in the views: the Cinema pill, Ticket stub, Ledger Added column, Split `subscribed since` date, and Cover rows Tracked dates all open that note.
+The views read the note's own list entries with the plugin's native parser, so they always match the bullets beneath them. Removed bullets stay in the note as backup; the **Removed** control hides them by default, and a purged entry is never drawn because it is no longer in the note. Dates that are journal links stay clickable in the views: the Cinema pill, Ticket stub, Ledger Added column, Split `subscribed since` date, and Cover rows Tracked dates all open that note.
 
-The stylesheets, one per note type, are regenerated on every sync while the views are on. Each script reads its CSS file when it renders, so a missing file leaves that view unstyled but still working. Hand edits to the CSS are overwritten.
+The views are styled by the plugin's own `styles.css`, so there is no per-vault stylesheet to write or maintain. A view repaints after every sync, after a view-affecting settings change, and when its note or companion is edited.
 
 Zero API quota cost. Nothing is fetched when a note opens.
 
@@ -451,9 +437,9 @@ Image downloads cost no quota.
   - OAuth calls to `accounts.google.com` and `oauth2.googleapis.com`.
   - YouTube Data API calls to `www.googleapis.com/youtube/v3`, with the `youtube.readonly` scope.
   - Image requests to `yt3.ggpht.com` and `i.ytimg.com`, but only when an image setting is on Link or Download.
-- **Images are opt-in and off by default.** With Link, a note view loads each image from Google's image hosts, which reveals the note you opened and your IP address. With Download, the same images are fetched once, during sync. After that, opening a note requests nothing, and the generated scripts never fetch anything themselves.
+- **Images are opt-in and off by default.** With Link, a note view loads each image from Google's image hosts, which reveals the note you opened and your IP address. With Download, the same images are fetched once, during sync. After that, opening a note requests nothing, and the views never fetch anything themselves.
 - **Vault contents stay local.** Lifeline never sends your vault contents, note titles, or file names to Google. It only requests the data and images named above.
-- **No telemetry, no third-party services, no remote code.** Scripts and stylesheets are generated locally.
+- **No telemetry, no third-party services, no remote code.** Every view is rendered locally by the plugin.
 - **Revoking access:** remove Lifeline at [myaccount.google.com/permissions](https://myaccount.google.com/permissions), and delete the stored secrets from Obsidian's secret storage if you want. The keychain is per machine, so on a new machine you authenticate again.
 
 ## Limitations
@@ -484,8 +470,7 @@ Source layout:
 - `src/markdown.ts`: note renderers, image fields, journal links, and output paths.
 - `src/blurredThumbnails.ts`: parsing for the blurred-thumbnail list.
 - `src/dashboard.ts` and `src/dashboard/`: the native Dashboard.md note, its model, renderer, and block.
-- `src/dashboardScript.ts`: scripts-folder helpers still shared by the DataviewJS note views.
-- `src/noteViewsScript.ts`: the five note-view scripts and their stylesheets.
+- `src/views/`: the native note views. `kind.ts` holds the five fences and paging bounds, `parse.ts` reads the bullets, `model.ts` turns them into sortable rows, `render.ts` draws the layouts and toolbar, and `block.ts` registers one view per fence and repaints it.
 - `src/systemPlaylists.ts`: the LL/LM system-list table shared by routing, fetching, and settings.
 - `src/collector.ts`, `src/playlistIds.ts`, `src/webviewCompat.ts`: saved-playlist collection.
 - `src/json.ts`: type-safe JSON helpers.

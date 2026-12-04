@@ -8,7 +8,7 @@
  * are persisted here. Collected playlist IDs live in data.json and nowhere
  * else.
  */
-import { DEFAULT_VIEW_PAGE_SIZE, NOTE_VIEW_KINDS, type NoteViewKind } from '../noteViewsScript';
+import { DEFAULT_VIEW_PAGE_SIZE, NOTE_VIEW_KINDS, type NoteViewKind } from '../views/kind';
 import { DEFAULT_NOTE_CHUNK_SIZE } from '../markdown';
 import { DEFAULT_DASHBOARD_MODE, type DashboardMode } from '../dashboard/mode';
 import {
@@ -401,17 +401,9 @@ export interface LifelineSettings {
 	 *  part of the picture to keep. Also read live, and only meaningful while
 	 *  `dashboardHeroChannel` resolves to a banner. */
 	dashboardHeroFocus: HeroFocusPoint;
-	/** Vault folder holding the five generated note-view scripts. The native
-	 *  dashboard needs no script. */
-	dashboardScriptsFolder: string;
-	/** Folder the scripts were last written to (null = never); lets a folder
-	 *  change trash the stale copies. Internal bookkeeping, not user-facing. */
-	dashboardScriptsFolderWritten: string | null;
-	/** Opt-in DataviewJS views in place of the entries in Channels.md, every
-	 *  playlist note, and Watch Later.md (requires the community Dataview
-	 *  plugin). Draw from the generated lifeline-channels.js,
-	 *  lifeline-playlists.js, and lifeline-watchlater.js scripts, and keep the
-	 *  entries in a companion `Name.data.md` beside each note. */
+	/** Opt-in native views in place of the entries in Channels.md, every
+	 *  playlist note, and Watch Later.md. The note keeps a native fence and its
+	 *  bullets move to the companion data note beside it. */
 	noteViews: boolean;
 	/** How those views render, one row per note type (Notes group). Written
 	 *  back by each note's toolbar Layout select too, so switching there needs
@@ -420,7 +412,7 @@ export interface LifelineSettings {
 	/** How many entries the views on Channels.md, playlist notes, and Watch
 	 *  Later.md paint before a Show more button, in every layout (Poster,
 	 *  Chips, and Table). Read live at render time, so changing it needs no
-	 *  sync and no regenerated script. Ignored while `noteViews` is off. */
+	 *  sync or note rewrite. Ignored while `noteViews` is off. */
 	viewPageSize: number;
 	/** Order the entries are drawn in, on Channels.md, playlist notes, and
 	 *  Watch Later.md. Read live at render time, so changing it needs no sync.
@@ -455,14 +447,6 @@ export interface LifelineSettings {
 	/** One-time bookkeeping: the first sync that made Shorts probes showed the
 	 *  disclosure Notice. Internal, not a settings row. */
 	shortsNoticeShown: boolean;
-	/** Vault folder holding the five per-view stylesheets
-	 *  (lifeline-channels.css, lifeline-playlists.css, lifeline-watchlater.css,
-	 *  lifeline-liked.css, lifeline-liked-music.css) that the note-view scripts
-	 *  read at view time. The native dashboard lives in the plugin's styles.css. */
-	stylesFolder: string;
-	/** Folder the stylesheets were last written to (null = never); lets a folder
-	 *  change trash the stale copies. Internal bookkeeping, not user-facing. */
-	stylesFolderWritten: string | null;
 	/** Avatar at the end of every Channels.md bullet. Not gated on the views
 	 *  toggle: images live in the bullets, so they need no Dataview. */
 	channelAvatars: ImageMode;
@@ -513,8 +497,6 @@ export const DEFAULT_SETTINGS: LifelineSettings = {
 	dashboardSections: { ...DEFAULT_DASHBOARD_SECTIONS },
 	dashboardHeroChannel: '',
 	dashboardHeroFocus: { ...DEFAULT_HERO_FOCUS },
-	dashboardScriptsFolder: '',
-	dashboardScriptsFolderWritten: null,
 	noteViews: false,
 	noteLayouts: { ...DEFAULT_NOTE_LAYOUTS },
 	viewPageSize: DEFAULT_VIEW_PAGE_SIZE,
@@ -526,8 +508,6 @@ export const DEFAULT_SETTINGS: LifelineSettings = {
 	removedVideosMode: DEFAULT_REMOVED_MODE,
 	removedVideoOverrides: {},
 	shortsNoticeShown: false,
-	stylesFolder: '',
-	stylesFolderWritten: null,
 	channelAvatars: 'off',
 	videoThumbnails: 'off',
 	blurredThumbnailVideos: [],

@@ -1084,3 +1084,1193 @@
 .lifeline-dash .lifeline-help {
   cursor: help;
 }
+
+/* ---------------------------------------------------------------------------
+   Native note views (the five lifeline-* fences). Ported from the retired
+   per-kind generated stylesheets; every selector is scoped to .lifeline-views.
+   --------------------------------------------------------------------------- */
+
+.lifeline-views .lv-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 2px 0 12px;
+    padding: 0;
+}
+.lifeline-views .lv-toolbar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+/* The search pill and its count are one object: the input owns the shape,
+   the stats sit inside its right edge. */
+.lifeline-views .lv-glass-wrap {
+    position: relative;
+    flex: 1 1 300px;
+    min-width: 220px;
+}
+.lifeline-views .lv-search {
+    width: 100%;
+    flex: none;
+    min-height: 36px;
+    padding: 0 96px 0 38px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 999px;
+    background-color: var(--background-primary);
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3e%3ccircle cx='11' cy='11' r='7'/%3e%3cpath d='m20 20-3.5-3.5'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: 16px center;
+    background-size: 15px;
+    color: var(--text-normal);
+    font-size: 13px;
+}
+.lifeline-views .lv-search:focus {
+    outline: none;
+    border-color: var(--background-modifier-border-hover, var(--text-muted));
+    box-shadow: none;
+}
+.lifeline-views .lv-search::placeholder {
+    color: var(--text-faint);
+    font-style: normal;
+}
+.lifeline-views .lv-stats {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--background-modifier-hover);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: help;
+}
+.lifeline-views .lv-stats:empty {
+    display: none;
+}
+/* The count expands to its full sentence on hover, reaching left across the
+   field, so the placeholder steps out of the way instead of running under it.
+   Scoped to the pill (:has) so hovering the input itself keeps the hint. */
+.lifeline-views .lv-glass-wrap:has(.lv-stats:hover) .lv-search::placeholder {
+    color: transparent;
+}
+.lifeline-views .lv-select {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 999px;
+    background-color: var(--background-primary);
+    color: var(--text-muted);
+    font-size: 13px;
+    max-width: none;
+    box-shadow: none;
+}
+.lifeline-views .lv-select option {
+    background-color: var(--background-secondary);
+    color: var(--text-normal);
+}
+.lifeline-views .lv-select:focus,
+.lifeline-views .lv-select:hover {
+    outline: none;
+    box-shadow: none;
+    color: var(--text-normal);
+    border-color: var(--background-modifier-border-hover, var(--background-modifier-border));
+}
+/* Segmented layout control: three real buttons over the native select, which
+   stays in the DOM (hidden) as the single value source. */
+.lifeline-views .lv-seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 36px;
+    padding: 3px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 999px;
+    background: var(--background-primary);
+}
+.lifeline-views .lv-seg-btn {
+    padding: 6px 14px;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+}
+.lifeline-views .lv-seg-btn:hover {
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+}
+.lifeline-views .lv-seg-btn.on {
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.lifeline-views .lv-refresh {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 999px;
+    background: var(--background-primary);
+    color: var(--text-muted);
+    cursor: pointer;
+    box-shadow: none;
+}
+.lifeline-views .lv-refresh:hover {
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+}
+.lifeline-views .lv-refresh svg {
+    display: block;
+    width: 17px;
+    height: 17px;
+    fill: currentColor;
+}
+.lifeline-views .lv-empty {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 14px;
+}
+/* A date that is a wiki link opens its journal note from any layout. It keeps
+   the layout's own date look, with the underline reserved for hover, so the
+   only visual change is the pointer. */
+.lifeline-views a.internal-link {
+    text-decoration: none;
+    cursor: pointer;
+}
+.lifeline-views a.internal-link:hover {
+    text-decoration: underline;
+}
+/* Chips: the base row both chip designs start from. */
+.lifeline-views .lv-chips {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 8px 0 14px;
+}
+.lifeline-views .lv-chip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--background-modifier-border);
+    border-left: 3px solid var(--text-accent, var(--interactive-accent));
+    border-radius: var(--radius-s, 6px);
+    background: var(--background-secondary);
+}
+.lifeline-views .lv-chip:hover {
+    background: var(--background-modifier-hover);
+}
+.lifeline-views .lv-thumb {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-s, 6px);
+    overflow: hidden;
+    background: var(--background-modifier-border);
+    color: var(--text-muted);
+    font-weight: 600;
+}
+.lifeline-views .lv-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.lifeline-views .lv-body {
+    min-width: 0;
+}
+.lifeline-views .lv-title {
+    font-weight: 600;
+    text-decoration: none;
+}
+.lifeline-views .lv-title:hover {
+    text-decoration: underline;
+}
+.lifeline-views .lv-meta {
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 0.85em;
+}
+.lifeline-views .lv-more {
+    width: 100%;
+    margin-top: 0;
+    padding: 10px 16px;
+    cursor: pointer;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-s, 6px);
+    background: var(--background-secondary);
+    color: var(--text-normal);
+    font-size: 14px;
+    font-weight: 500;
+}
+.lifeline-views .lv-more:hover {
+    background: var(--background-modifier-hover);
+}
+/* In a grid the Show more button takes a whole row rather than a cell. */
+.lifeline-views .lv-posters .lv-more {
+    grid-column: 1 / -1;
+}
+/* Poster: the card shell both poster designs share. */
+.lifeline-views .lv-posters {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+    gap: 20px;
+    margin: 8px 0 16px;
+}
+.lifeline-views .lv-poster-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 12px;
+    background: var(--background-secondary);
+    overflow: hidden;
+    transition: box-shadow 0.15s ease;
+}
+.lifeline-views .lv-poster-card:hover {
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+.lifeline-views .lv-poster-banner {
+    position: relative;
+    height: 150px;
+    background: var(--background-modifier-border);
+}
+.lifeline-views .lv-poster-banner img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.lifeline-views .lv-poster-avatar {
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-weight: 600;
+}
+.lifeline-views .lv-poster-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+@media (max-width: 700px) {
+    .lifeline-views .lv-glass-wrap {
+        flex-basis: 100%;
+    }
+    .lifeline-views .lv-glass-wrap .lv-search {
+        padding-right: 16px;
+    }
+    .lifeline-views .lv-glass-wrap .lv-stats {
+        display: none;
+    }
+}
+
+.lifeline-views .lv-chip--split {
+    padding: 0;
+    gap: 0;
+    align-items: stretch;
+    flex-wrap: wrap;
+    overflow: hidden;
+}
+.lifeline-views .lv-chip--split .lv-thumb {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+}
+.lifeline-views .lv-chip--split .lv-chip-main {
+    flex: 1 1 220px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 11px 16px;
+}
+.lifeline-views .lv-chip--split .lv-chip-pane {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 9px 14px;
+    border-left: 1px solid var(--background-modifier-border);
+    background: var(--background-secondary-alt, var(--background-modifier-hover));
+}
+.lifeline-views .lv-chip--split .lv-chip-stats {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+}
+.lifeline-views .lv-chip--split .lv-chip-stat {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.lifeline-views .lv-chip--split .lv-chip-stat-v {
+    font-weight: 700;
+    font-size: 0.86em;
+}
+.lifeline-views .lv-chip--split .lv-chip-stat-l {
+    color: var(--text-muted);
+    font-size: 0.6em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.lifeline-views .lv-chip--split .lv-chip-since {
+    color: var(--text-muted);
+    font-size: 0.68em;
+    font-variant-numeric: tabular-nums;
+}
+.lifeline-views .lv-chip--split .lv-chip-since .lv-chip-since-date {
+    color: var(--text-accent, var(--link-color));
+    font-weight: 600;
+}
+@media (max-width: 700px) {
+    .lifeline-views .lv-chip--split .lv-chip-pane {
+        flex: 1 1 100%;
+        border-left: none;
+        border-top: 1px solid var(--background-modifier-border);
+    }
+}
+
+.lifeline-views .lv-cover {
+    display: flex;
+    flex-direction: column;
+    overflow-x: auto;
+}
+/* The Show more button sits under the table (rows are paged into the tbody),
+   so it needs the space the chips/poster gaps would otherwise give it. */
+.lifeline-views .lv-cover .lv-more {
+    margin: 14px 0;
+}
+.lifeline-views .lv-cover-table {
+    width: 100%;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 12px;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+    background: var(--background-secondary);
+    font-size: 0.88em;
+}
+/* Same theme override as the Ledger table above: the wrapper and results host
+   give this rule the extra class it needs to keep the table full width. */
+.lifeline-views .lv-results .lv-cover table.lv-cover-table {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+}
+.lifeline-views .lv-cover-table th {
+    padding: 8px 12px;
+    text-align: left;
+    color: var(--text-faint);
+    font-size: 0.66em;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    background: var(--background-secondary-alt, var(--background-modifier-hover));
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+.lifeline-views .lv-cover-table td {
+    padding: 9px 12px;
+    vertical-align: middle;
+}
+.lifeline-views .lv-cover-table th.lv-cover-num,
+.lifeline-views .lv-cover-table td.lv-cover-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.lifeline-views .lv-cover-table tbody tr + tr td {
+    border-top: 1px solid var(--background-modifier-border);
+}
+.lifeline-views .lv-cover-table tbody tr:hover td {
+    background: var(--background-modifier-hover);
+}
+.lifeline-views .lv-cover-who {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.lifeline-views .lv-cover-art {
+    position: relative;
+    flex: 0 0 auto;
+    width: 124px;
+    height: 64px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: linear-gradient(
+        135deg,
+        var(--background-modifier-border),
+        var(--background-secondary-alt, var(--background-secondary))
+    );
+}
+.lifeline-views .lv-cover-art > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* Soft focus on the banner so the sharp avatar badge sits in front of it. */
+    filter: blur(2px) brightness(0.7) saturate(1.05);
+    transform: scale(1.06);
+    transition: transform 0.35s ease, filter 0.35s ease;
+}
+.lifeline-views .lv-cover-table tbody tr:hover .lv-cover-art > img {
+    filter: blur(1.2px) brightness(0.74) saturate(1.05);
+    transform: scale(1.12);
+}
+.lifeline-views .lv-cover-av {
+    position: absolute;
+    left: 10px;
+    bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--background-secondary);
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--background-modifier-border);
+    color: var(--text-muted);
+    font-size: 1.2em;
+    font-weight: 700;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+.lifeline-views .lv-cover-av img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.lifeline-views .lv-cover-name {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.lifeline-views .lv-cover-name a {
+    color: var(--text-normal);
+    font-weight: 650;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.lifeline-views .lv-cover-name a:hover {
+    color: var(--link-color, var(--text-accent));
+    text-decoration: underline;
+}
+.lifeline-views .lv-cover-handle {
+    color: var(--text-muted);
+    font-size: 0.78em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.lifeline-views .lv-cover-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    color: var(--text-muted);
+    font-size: 0.72em;
+}
+.lifeline-views .lv-cover-dot {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.4;
+}
+.lifeline-views .lv-cover-id {
+    color: var(--text-faint);
+    font-family: var(--font-monospace, monospace);
+    font-size: 1em;
+    white-space: nowrap;
+    cursor: help;
+}
+.lifeline-views .lv-cover-country {
+    display: inline-block;
+    padding: 1px 6px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 5px;
+    font-size: 0.95em;
+    letter-spacing: 0.06em;
+}
+.lifeline-views .lv-cover-status {
+    display: inline-flex;
+    align-items: center;
+    font-size: 1em;
+    white-space: nowrap;
+}
+.lifeline-views .lv-cover-table th.lv-cover-track-h,
+.lifeline-views .lv-cover-table td.lv-cover-track {
+    text-align: right;
+    white-space: nowrap;
+}
+.lifeline-views .lv-cover-track-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 7px;
+    line-height: 1.45;
+}
+.lifeline-views .lv-cover-track-l {
+    color: var(--text-faint);
+    font-size: 0.62em;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+.lifeline-views .lv-cover-track-v {
+    color: var(--text-muted);
+    font-size: 0.76em;
+    font-variant-numeric: tabular-nums;
+}
+.lifeline-views .lv-cover-track-row:first-child .lv-cover-track-v {
+    color: var(--text-normal);
+}
+
+.lifeline-views .lv-amb {
+    position: relative;
+    min-height: 224px;
+    justify-content: flex-end;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #4a3a55, #1f2229);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.lifeline-views .lv-amb:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
+}
+.lifeline-views .lv-amb-bg {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+.lifeline-views .lv-amb-bg img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(5px) brightness(0.62) saturate(1.1);
+    transform: scale(1.06);
+}
+.lifeline-views .lv-amb-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+        ellipse at 50% 30%,
+        transparent 20%,
+        rgba(0, 0, 0, 0.45)
+    );
+}
+.lifeline-views .lv-amb-body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 22px 16px 18px;
+    text-align: center;
+}
+.lifeline-views .lv-amb .lv-poster-avatar {
+    width: 66px;
+    height: 66px;
+    margin: 0;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.22), 0 6px 16px rgba(0, 0, 0, 0.35);
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-size: 1.5em;
+}
+.lifeline-views .lv-amb-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #ffffff;
+    font-size: 1.04em;
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: none;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+}
+.lifeline-views .lv-amb-name:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+.lifeline-views .lv-amb-handle {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.78em;
+}
+.lifeline-views .lv-amb-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 7px;
+}
+.lifeline-views .lv-amb-chip {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 4px 9px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.13);
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.68em;
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+.lifeline-views .lv-amb:hover .lv-amb-chip {
+    background: rgba(255, 255, 255, 0.18);
+}
+.lifeline-views .lv-amb-chip b {
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+}
+
+.lifeline-views .lv-chip--ticket {
+    padding: 0;
+    gap: 0;
+    align-items: stretch;
+    overflow: hidden;
+    border-left: 1px solid var(--background-modifier-border);
+    border-radius: 12px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.lifeline-views .lv-chip--ticket:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
+}
+.lifeline-views .lv-chip--ticket .lv-chip-main {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 9px 12px;
+}
+.lifeline-views .lv-chip--ticket .lv-thumb {
+    width: 88px;
+    height: 50px;
+    border-radius: 8px;
+}
+.lifeline-views .lv-chip--ticket .lv-thumb img {
+    transition: transform 0.3s ease;
+}
+.lifeline-views .lv-chip--ticket:hover .lv-thumb img {
+    transform: scale(1.06);
+}
+.lifeline-views .lv-chip--ticket .lv-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.lifeline-views .lv-chip--ticket .lv-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.3;
+    color: var(--text-normal);
+}
+.lifeline-views .lv-chip--ticket .lv-title:hover {
+    color: var(--link-color, var(--text-accent));
+}
+.lifeline-views .lv-chip--ticket .lv-meta--ticket {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 0;
+}
+.lifeline-views .lv-ticket-face {
+    flex: 0 0 auto;
+    display: inline-flex;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--background-modifier-border);
+}
+.lifeline-views .lv-ticket-face img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.lifeline-views .lv-ticket-who {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.lifeline-views .lv-ticket-chan {
+    color: inherit;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.lifeline-views .lv-ticket-chan:hover {
+    color: var(--text-normal);
+    text-decoration: underline;
+}
+.lifeline-views .lv-ticket-pub {
+    margin-left: 0 !important;
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.lifeline-views .lv-ticket-pub::before {
+    content: "·";
+    margin-right: 6px;
+    color: var(--text-faint);
+}
+.lifeline-views .lv-ticket-stub {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 88px;
+    padding: 8px 10px;
+    border-left: 1px dashed var(--background-modifier-border);
+    background: var(--background-secondary-alt, var(--background-modifier-hover));
+}
+.lifeline-views .lv-ticket-mon {
+    color: var(--text-muted);
+    font-size: 0.62em;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+/* A linked stub (the day's journal note): the whole tear-off is the target, so
+   brighten it on hover instead of underlining three stacked lines. */
+.lifeline-views a.lv-ticket-stub:hover {
+    text-decoration: none;
+    background: var(--background-modifier-hover);
+}
+.lifeline-views a.lv-ticket-stub:hover .lv-ticket-day {
+    color: var(--link-color, var(--text-accent));
+}
+.lifeline-views .lv-ticket-day {
+    color: var(--text-normal);
+    font-size: 1.24em;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+.lifeline-views .lv-ticket-yr {
+    color: var(--text-faint);
+    font-size: 0.62em;
+    font-variant-numeric: tabular-nums;
+}
+
+.lifeline-views .lv-ledger {
+    display: flex;
+    flex-direction: column;
+    overflow-x: auto;
+}
+/* The Show more button sits under the table (rows are paged into the tbody),
+   so it needs the space the chips/poster gaps would otherwise give it. */
+.lifeline-views .lv-ledger .lv-more {
+    margin: 14px 0;
+}
+.lifeline-views .lv-ledger-table {
+    width: 100%;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 12px;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+    background: var(--background-secondary);
+    font-size: 0.88em;
+}
+/* Themes that size markdown tables by class (Minimal sets table width auto
+   at three classes plus the element) outrank the two-class rule above, which
+   let the Ledger table collapse to its content width. The view wrapper and
+   results host add the extra class, so the table wins the cascade without
+   needing !important, and max-width clears the theme's own cap. */
+.lifeline-views .lv-results .lv-ledger table.lv-ledger-table {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+}
+.lifeline-views .lv-ledger-table th {
+    padding: 8px 12px;
+    text-align: left;
+    color: var(--text-faint);
+    font-size: 0.66em;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    background: var(--background-secondary-alt, var(--background-modifier-hover));
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+.lifeline-views .lv-ledger-table td {
+    padding: 9px 12px;
+    vertical-align: middle;
+}
+.lifeline-views .lv-ledger-table th.lv-r,
+.lifeline-views .lv-ledger-table td.lv-r {
+    text-align: right;
+}
+.lifeline-views .lv-ledger-table tbody tr + tr td {
+    border-top: 1px solid var(--background-modifier-border);
+}
+.lifeline-views .lv-ledger-table tbody tr:hover td {
+    background: var(--background-modifier-hover);
+}
+.lifeline-views .lv-ledger-thumb {
+    flex: 0 0 auto;
+    width: 72px;
+    height: 40px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--background-modifier-border);
+}
+.lifeline-views .lv-ledger-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.lifeline-views .lv-ledger-who {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.lifeline-views .lv-ledger-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.lifeline-views .lv-ledger-title {
+    color: var(--text-normal);
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+    overflow-wrap: break-word;
+    white-space: normal;
+}
+.lifeline-views .lv-ledger-title:hover {
+    color: var(--link-color, var(--text-accent));
+    text-decoration: underline;
+}
+.lifeline-views .lv-ledger-chan {
+    color: var(--text-muted);
+    font-size: 0.8em;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.lifeline-views .lv-ledger-chan:hover {
+    color: var(--text-normal);
+    text-decoration: underline;
+}
+.lifeline-views .lv-ledger-date {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.lifeline-views .lv-poster-cinema .lv-poster-banner {
+    height: auto;
+    aspect-ratio: 16 / 9;
+}
+.lifeline-views .lv-poster-cinema .lv-poster-banner img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+}
+.lifeline-views .lv-poster-cinema:hover .lv-poster-banner img {
+    transform: scale(1.045);
+}
+.lifeline-views .lv-cine-dates {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+.lifeline-views .lv-cine-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(0, 0, 0, 0.64);
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 0.7em;
+    line-height: 1.5;
+    white-space: nowrap;
+    backdrop-filter: blur(6px);
+}
+.lifeline-views .lv-cine-pill-label {
+    color: rgba(255, 255, 255, 0.58);
+    font-size: 0.86em;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+.lifeline-views .lv-cine-date {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+.lifeline-views a.lv-cine-pill:hover {
+    color: #ffffff;
+}
+.lifeline-views .lv-cine-play {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    box-sizing: border-box;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+.lifeline-views .lv-poster-cinema:hover .lv-cine-play,
+.lifeline-views .lv-cine-play:focus-visible {
+    opacity: 1;
+}
+.lifeline-views .lv-cine-play-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.62);
+}
+.lifeline-views .lv-cine-play svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    margin-left: 2px;
+    fill: #ffffff;
+}
+/* The veil sits above the play overlay so the title and channel links stay
+   clickable; it steps aside on hover to expose the play button. */
+.lifeline-views .lv-cine-veil {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 30px 12px 11px;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.88));
+    transition: opacity 0.18s ease;
+}
+.lifeline-views .lv-poster-cinema:hover .lv-cine-veil {
+    opacity: 0;
+    pointer-events: none;
+}
+.lifeline-views .lv-cine-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: #ffffff;
+    font-size: 0.95em;
+    font-weight: 650;
+    line-height: 1.3;
+    text-decoration: none;
+}
+.lifeline-views .lv-cine-title:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+.lifeline-views .lv-cine-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.72em;
+}
+.lifeline-views .lv-cine-channel {
+    color: inherit;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.lifeline-views .lv-cine-pub {
+    flex: 0 0 auto;
+    color: rgba(255, 255, 255, 0.6);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.lifeline-views .lv-cine-pub::before {
+    content: "·";
+    margin-right: 6px;
+    color: rgba(255, 255, 255, 0.5);
+}
+.lifeline-views .lv-cine-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    overflow: hidden;
+    color: #ffffff;
+    font-size: 0.62em;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+.lifeline-views .lv-cine-badge img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.lifeline-views .lv-cine-badge--img {
+    background: rgba(255, 255, 255, 0.15);
+}
+.lifeline-views .lv-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+/* No thumbnail (or a dead one): the frame stays, and the title's initial sits
+   centred in it, dim enough to read as art rather than as a label. */
+.lifeline-views .lv-cine-fallback {
+    display: none;
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.2em;
+    font-weight: 800;
+    color: rgba(255, 255, 255, 0.22);
+}
+.lifeline-views .lv-cine-noimg .lv-cine-fallback {
+    display: flex;
+}
+.lifeline-views .lv-cine-noimg {
+    background: linear-gradient(135deg, var(--background-modifier-border), var(--background-secondary-alt, var(--background-secondary)));
+}
+
+.lifeline-views .lv-video-badge {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.66em;
+    font-weight: 650;
+    line-height: 1.55;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+.lifeline-views .lv-video-badge--blocked {
+    border: 1px solid rgba(220, 38, 38, 0.42);
+    background: rgba(220, 38, 38, 0.14);
+    color: #e5484d;
+}
+.lifeline-views .lv-video-badge--upcoming {
+    border: 1px solid rgba(245, 158, 11, 0.44);
+    background: rgba(245, 158, 11, 0.16);
+    color: #d97706;
+}
+.lifeline-views .lv-cine-flags {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 4;
+    display: flex;
+    gap: 6px;
+}
+.lifeline-views .lv-cine-flags .lv-video-badge {
+    border-color: transparent;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(6px);
+}
+.lifeline-views .lv-cine-flags .lv-video-badge--blocked {
+    color: #ff9a9d;
+}
+.lifeline-views .lv-cine-flags .lv-video-badge--upcoming {
+    color: #f5c26b;
+}
+.lifeline-views .lv-ledger-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+
+.lifeline-views .lv-blurred {
+  filter: blur(18px);
+}
+.lifeline-views .lv-blur-target {
+  cursor: pointer;
+}

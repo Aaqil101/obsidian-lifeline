@@ -8,6 +8,8 @@ import { AuthManager } from './auth';
 import { DashboardBlock } from './dashboard/block';
 import { dashboardIncludesNote, normalizeDashboardMode } from './dashboard/mode';
 import { registerDashboardView } from './dashboard/view';
+import { NoteViewBlock } from './views/block';
+import { NOTE_VIEW_FENCES, NOTE_VIEW_KINDS } from './views/kind';
 import { VIEWS_CHANGED } from './views/events';
 import { formatTime, normalizeNoteChunkSize } from './markdown';
 import { SyncLogModal } from './ui/syncLogModal';
@@ -176,6 +178,11 @@ export default class LifelinePlugin extends Plugin {
 		this.registerMarkdownCodeBlockProcessor('lifeline-dashboard', (_source, el, ctx) => {
 			ctx.addChild(new DashboardBlock(this, el));
 		});
+		for (const kind of NOTE_VIEW_KINDS) {
+			this.registerMarkdownCodeBlockProcessor(NOTE_VIEW_FENCES[kind], (_source, el, ctx) => {
+				ctx.addChild(new NoteViewBlock(this, el, kind, ctx.sourcePath));
+			});
+		}
 		registerDashboardView(this);
 		this.register(() => {
 			if (this.viewsNotifyTimer !== null) window.clearTimeout(this.viewsNotifyTimer);

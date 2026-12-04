@@ -1,21 +1,12 @@
 /**
- * Views in notes sub-page: the opt-in DataviewJS views (the master toggle,
- * gated on the community Dataview plugin), the five per-note layout
- * pickers, and the items-per-page count.
+ * Views in notes sub-page: the opt-in native views (the master toggle), the
+ * five per-note layout pickers, and the items-per-page count.
  *
- * The Styles folder and Script folder rows stay in the Notes group: both
- * Dataview features share them, so they belong at the level both sit under.
- *
- * The sort order sits with the layouts because both shape what the view
- * draws; it is read live too.
- *
- * The layout rows and the page size are read live by the views at render
- * time, so changing them needs no sync. The toggle does need one: it writes
- * or strips the generated scripts and blocks, so it is the only row here
- * that rewrites anything.
+ * The layout rows and the page size are read live by the views at render time,
+ * so changing them needs no sync. The toggle does need one: it writes or strips
+ * the native fences, so it is the only row here that rewrites anything.
  */
 import { Notice, Setting } from 'obsidian';
-import { DATAVIEW_REQUIRED_NOTICE, isDataviewEnabled } from '../dashboard';
 import {
 	DEFAULT_NOTE_LAYOUTS,
 	DEFAULT_REMOVED_FILTER,
@@ -27,8 +18,8 @@ import {
 	VIEW_SORT_OPTIONS,
 	type NoteLayout,
 } from './types';
-import { MAX_VIEW_PAGE_SIZE, MIN_VIEW_PAGE_SIZE, normalizeViewPageSize } from '../noteViewsScript';
-import { removeNoteViews, writeNoteViewScripts } from '../sync';
+import { MAX_VIEW_PAGE_SIZE, MIN_VIEW_PAGE_SIZE, normalizeViewPageSize } from '../views/kind';
+import { removeNoteViews } from '../sync';
 import { group, type SettingsHost } from './ui';
 
 export function renderViewsPage(host: SettingsHost, containerEl: HTMLElement): void {
@@ -37,12 +28,9 @@ export function renderViewsPage(host: SettingsHost, containerEl: HTMLElement): v
 
 	const card = group(containerEl, 'Views in notes');
 
-	// Opt-in DataviewJS views. Same Dataview gate as the dashboard toggle:
-	// revert + Notice when the community plugin is missing. Toggling on writes
-	// the five view scripts immediately so the next sync's baked dv.view()
-	// calls resolve; toggling off strips the blocks from the notes and trashes
-	// the generated files right away. The page refreshes after either, so the
-	// layout rows below pick up their active or inactive description.
+	// Opt-in native views. Turning the toggle off strips the fences from the
+	// notes and folds the companion data notes back immediately. Turning it on
+	// needs the next sync to write the fences.
 	new Setting(card)
 		.setName('Views in notes')
 		.setDesc(
@@ -50,21 +38,9 @@ export function renderViewsPage(host: SettingsHost, containerEl: HTMLElement): v
 		)
 		.addToggle((toggle) =>
 			toggle.setValue(settings.noteViews).onChange(async (on) => {
-				if (on && !isDataviewEnabled(plugin.app)) {
-					new Notice(DATAVIEW_REQUIRED_NOTICE, 20000);
-					toggle.setValue(false);
-					return;
-				}
 				settings.noteViews = on;
 				await plugin.saveSettings();
-				if (on) {
-					try {
-						await writeNoteViewScripts(plugin);
-					} catch (err) {
-						console.error('Lifeline: could not write the note-view scripts', err);
-						new Notice('Could not write the view scripts.');
-					}
-				} else {
+				if (!on) {
 					try {
 						await removeNoteViews(plugin);
 					} catch (err) {
@@ -81,7 +57,7 @@ export function renderViewsPage(host: SettingsHost, containerEl: HTMLElement): v
 	// still there when they come back on. No rewrite on change: each view
 	// reads its own layout out of the live plugin settings at render time, so
 	// the next re-render of an open note picks the new value up with no sync
-	// and no regenerated script. The note's baked layout is only a fallback.
+	// or note rewrite.
 	for (const row of LAYOUT_ROWS) {
 		new Setting(card)
 			.setName(row.name)

@@ -6,43 +6,9 @@
  * The note still carries its state-derived frontmatter counts, so Dataview
  * queries over `type: lifeline-dashboard` keep working. Nothing here touches
  * the vault: sync.ts owns the file writes.
- *
- * `isDataviewEnabled` remains for the opt-in note views, which are still
- * DataviewJS until their own native migration lands.
  */
-import type { App } from 'obsidian';
 import { formatDateTime, yamlString } from './markdown';
 import type { SyncState, SyncStatus } from './types';
-
-/** Community plugin id that powers the note views (not the dashboard). */
-const DATAVIEW_PLUGIN_ID = 'dataview';
-
-/** Shown when a note view is requested without Dataview enabled. */
-export const DATAVIEW_REQUIRED_NOTICE =
-	'The note views need the community Dataview plugin. Install and enable it (Settings → Community plugins), then try again.';
-
-interface PluginHost {
-	enabledPlugins?: ReadonlySet<string> | Record<string, boolean | undefined>;
-	plugins?: Record<string, unknown>;
-}
-
-/**
- * Whether the community Dataview plugin is enabled. Obsidian has no public
- * API for this, so probe the plugin host with a narrow structural type (no
- * `any`), handling both Set- and record-shaped `enabledPlugins` and falling
- * back to a loaded plugin instance.
- */
-export function isDataviewEnabled(app: App): boolean {
-	const host = (app as unknown as { plugins?: PluginHost }).plugins;
-	const enabled = host?.enabledPlugins;
-	if (enabled) {
-		const asSet = enabled as ReadonlySet<string>;
-		// Set-like shape (`has`), else record-shaped (`[id]`).
-		if (typeof asSet.has === 'function') return asSet.has(DATAVIEW_PLUGIN_ID);
-		return Boolean((enabled as Record<string, boolean | undefined>)[DATAVIEW_PLUGIN_ID]);
-	}
-	return Boolean(host?.plugins?.[DATAVIEW_PLUGIN_ID]);
-}
 
 export interface DashboardContext {
 	trackedIds: Set<string>;

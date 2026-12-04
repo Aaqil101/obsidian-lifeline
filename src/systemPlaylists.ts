@@ -12,7 +12,7 @@
  * the user's data.json exactly as it was.
  */
 import type { OutputPaths } from './markdown';
-import type { NoteViewKind } from './noteViewsScript';
+import type { NoteViewKind } from './views/kind';
 import type { LifelineSettings } from './settings/types';
 
 export type SystemPlaylistSettingKey = 'likedVideosEnabled' | 'likedMusicEnabled';

@@ -10,15 +10,13 @@
  *   at the end of every run so partial failures never lose known data.
  */
 import { App, Notice, TFile, TFolder, requestUrl, type Vault } from 'obsidian';
-import { isDataviewEnabled, renderDashboardNote, renderDashboardTabOnlyNote, renderDisabledDashboardNote } from './dashboard';
+import { renderDashboardNote, renderDashboardTabOnlyNote, renderDisabledDashboardNote } from './dashboard';
 import { dashboardIncludesNote } from './dashboard/mode';
-import { dashboardScriptPath, normalizeScriptsFolder } from './dashboardScript';
 import {
 	allowsLocalThumbnail,
 	channelBannerImageBase,
 	channelImageBase,
 	dataNotePath,
-	dataviewBlock,
 	formatDate,
 	noteBullets,
 	normalizeFolder,
@@ -32,26 +30,13 @@ import {
 	stripNoteViewBlocks,
 	videoImageBase,
 	videoThumbnailUrl,
-	viewCall,
 	type BulletImages,
 	type JournalDates,
 	type OutputPaths,
 } from './markdown';
 import { blurredVideoIds } from './blurredThumbnails';
 import { appendSyncLogRun } from './syncLog';
-import {
-	NOTE_VIEWS_CSS_BY_KIND,
-	NOTE_VIEW_KINDS,
-	dashboardStylesheetPath,
-	legacyNoteViewsScriptPath,
-	legacyTablesScriptPath,
-	legacyViewsStylesheetPath,
-	normalizeStylesFolder,
-	noteViewScriptPath,
-	noteViewViewName,
-	renderNoteViewScript,
-	viewsStylesheetPath,
-} from './noteViewsScript';
+import { noteViewBlock } from './views/kind';
 import {
 	enabledSystemPlaylistIds,
 	isSystemPlaylistId,
@@ -1020,41 +1005,15 @@ function uniqueFileName(state: SyncState, playlistId: string, base: string): str
 async function writeOutputs(plugin: LifelinePlugin, ctx: WriteContext): Promise<void> {
 	const vault = plugin.app.vault;
 
-	// Note views (opt-in): write the five scripts first so the dv.view()
-	// calls baked into the notes always resolve. Written regardless of
-	// Dataview state (a degraded note simply omits the block). Per-script
-	// error isolation, so one failing write never costs the others.
-	if (plugin.settings.noteViews) {
-		await writeNoteViewScripts(plugin, (err, path) => ctx.errors.push(recordError(err, path)));
-	}
-	// The block itself is only baked in when Dataview is actually enabled.
-	// Each note type calls its own script; the section is baked into each.
-	const viewsReady = plugin.settings.noteViews && isDataviewEnabled(plugin.app);
-	const folder = plugin.settings.dashboardScriptsFolder;
-	// One layout per note type. The note only ever bakes its own type's value,
-	// and the view re-reads the live setting at render time, so this is purely
-	// the fallback for a note rendered while the plugin cannot be reached.
-	const layouts = plugin.settings.noteLayouts;
-	const channelsView = viewsReady
-		? dataviewBlock(
-				viewCall(noteViewViewName('channels', folder), {
-					layout: layouts.channels,
-					fields: plugin.settings.channelsFields,
-				}),
-			)
-		: undefined;
-	const playlistView = viewsReady
-		? dataviewBlock(viewCall(noteViewViewName('playlists', folder), { layout: layouts.playlists }))
-		: undefined;
-	const watchLaterView = viewsReady
-		? dataviewBlock(viewCall(noteViewViewName('watchlater', folder), { layout: layouts.watchlater }))
-		: undefined;
-	const likedView = viewsReady
-		? dataviewBlock(viewCall(noteViewViewName('liked', folder), { layout: layouts.liked }))
-		: undefined;
-	const likedMusicView = viewsReady
-		? dataviewBlock(viewCall(noteViewViewName('likedmusic', folder), { layout: layouts.likedmusic }))
-		: undefined;
+	// Note views (opt-in): the native fences need no generated script or
+	// stylesheet. Each note type bakes its own fence; the block reads the live
+	// layout and settings at render time.
+	const viewsReady = plugin.settings.noteViews;
+	const channelsView = viewsReady ? noteViewBlock('channels') : undefined;
+	const playlistView = viewsReady ? noteViewBlock('playlists') : undefined;
+	const watchLaterView = viewsReady ? noteViewBlock('watchlater') : undefined;
+	const likedView = viewsReady ? noteViewBlock('liked') : undefined;
+	const likedMusicView = viewsReady ? noteViewBlock('likedmusic') : undefined;
 	const systemView = (id: string): string | undefined => {
 		const kind = systemPlaylistViewKind(id);
 		if (kind === 'liked') return likedView;
@@ -1084,12 +1043,6 @@ async function writeOutputs(plugin: LifelinePlugin, ctx: WriteContext): Promise<
 	// is free: basenames are vault-wide-wikilinkable either way, and
 	// year/month daily-note layouts get picked up as well.
 	const journal = collectJournalDates(vault, plugin.settings, ctx.now);
-	// Where the error list stands before any note write: the legacy-script
-	// cleanup below may only run once every note has been rewritten onto the
-	// current view names, and a failed write leaves its note pointing at the
-	// old ones.
-	const errorsBeforeNotes = ctx.errors.length;
-
 	// Channels.md: only write when the fetch succeeded or we have known channels.
 	if (ctx.channelsOk || Object.keys(ctx.state.channels).length > 0) {
 		try {
@@ -1175,16 +1128,6 @@ async function writeOutputs(plugin: LifelinePlugin, ctx: WriteContext): Promise<
 	}
 	await finishThumbnails(plugin, ctx, run);
 
-	// Superseded scripts (the pre-split lifeline-noteviews.js and the
-	// pre-rename lifeline-tables.js): only once every note above has been
-	// rewritten onto the current view names, so no note can be left pointing
-	// at a file this deletes. Best effort, never fails the run.
-	try {
-		await deleteLegacyViewScripts(plugin, ctx.errors.length === errorsBeforeNotes);
-	} catch {
-		// a stale copy is harmless; the next sync retries it
-	}
-
 	// Dashboard: last so its header reflects every write above. The note is a
 	// native block; the renderer reads state and repaints on the run-end signal,
 	// so no script or stylesheet write is needed here. A mode without the note
@@ -1247,32 +1190,11 @@ export async function rewritePlaylistNotes(
 	const journal = collectJournalDates(vault, settings);
 	const errors: SyncErrorRecord[] = [];
 
-	// The generated scripts are rewritten too when their features are on, so
-	// an upgraded install's older script also learns to skip removed bullets
-	// before the next sync.
-	if (settings.noteViews) {
-		try {
-			await writeNoteViewScripts(plugin, (err, path) => errors.push(recordError(err, path)));
-		} catch (err) {
-			errors.push(recordError(err, 'note view scripts'));
-		}
-	}
-
-	const viewsReady = settings.noteViews && isDataviewEnabled(plugin.app);
-	const folder = settings.dashboardScriptsFolder;
-	const layouts = settings.noteLayouts;
-	const playlistView = viewsReady
-		? dataviewBlock(viewCall(noteViewViewName('playlists', folder), { layout: layouts.playlists }))
-		: undefined;
-	const watchLaterView = viewsReady
-		? dataviewBlock(viewCall(noteViewViewName('watchlater', folder), { layout: layouts.watchlater }))
-		: undefined;
-	const likedView = viewsReady
-		? dataviewBlock(viewCall(noteViewViewName('liked', folder), { layout: layouts.liked }))
-		: undefined;
-	const likedMusicView = viewsReady
-		? dataviewBlock(viewCall(noteViewViewName('likedmusic', folder), { layout: layouts.likedmusic }))
-		: undefined;
+	const viewsReady = settings.noteViews;
+	const playlistView = viewsReady ? noteViewBlock('playlists') : undefined;
+	const watchLaterView = viewsReady ? noteViewBlock('watchlater') : undefined;
+	const likedView = viewsReady ? noteViewBlock('liked') : undefined;
+	const likedMusicView = viewsReady ? noteViewBlock('likedmusic') : undefined;
 	const systemView = (id: string): string | undefined => {
 		const kind = systemPlaylistViewKind(id);
 		if (kind === 'liked') return likedView;
@@ -1456,153 +1378,6 @@ export async function clearPurgedArchive(plugin: LifelinePlugin): Promise<number
 }
 
 /**
- * Write one generated note-view script into the configured scripts folder and
- * record which folder it landed in. The five note-view scripts share the same
- * folder setting and the same bookkeeping key, so whichever one notices a
- * folder change trashes the copies left in the old folder, along with the
- * legacy lifeline-noteviews.js, lifeline-tables.js, and the retired
- * lifeline-dashboard.js. Written regardless of Dataview state: a degraded note
- * simply does not reference it, and the script is ready when Dataview comes
- * back.
- */
-async function writeGeneratedScript(
-	plugin: LifelinePlugin,
-	scriptPath: (folder: string) => string,
-	content: string,
-): Promise<void> {
-	const folder = normalizeScriptsFolder(plugin.settings.dashboardScriptsFolder);
-	requireSet(folder, 'script folder');
-	await writeNote(plugin.app.vault, scriptPath(folder), content);
-	const previous = plugin.settings.dashboardScriptsFolderWritten;
-	if (previous !== folder) {
-		plugin.settings.dashboardScriptsFolderWritten = folder;
-		await plugin.saveSettings();
-		if (previous) {
-			const oldFolder = normalizeScriptsFolder(previous);
-			await deleteNote(plugin.app, dashboardScriptPath(oldFolder));
-			for (const kind of NOTE_VIEW_KINDS) await deleteNote(plugin.app, noteViewScriptPath(kind, oldFolder));
-			await deleteNote(plugin.app, legacyNoteViewsScriptPath(oldFolder));
-			await deleteNote(plugin.app, legacyTablesScriptPath(oldFolder));
-		}
-	}
-}
-
-/**
- * Remove the scripts superseded by the current names: lifeline-noteviews.js
- * (now split into three) and lifeline-tables.js (from before the rename).
- * Only called once every note has been rewritten off the old view names, so
- * nothing that still points at them can be left holding a deleted script.
- * Best effort: a missing file is a no-op and a failure never fails the sync.
- */
-async function deleteLegacyViewScripts(plugin: LifelinePlugin, notesRewritten: boolean): Promise<void> {
-	if (!notesRewritten) return;
-	const current = normalizeScriptsFolder(plugin.settings.dashboardScriptsFolder);
-	const previous = plugin.settings.dashboardScriptsFolderWritten;
-	const folders = [current];
-	if (previous && previous !== current) folders.push(normalizeScriptsFolder(previous));
-	for (const folder of folders) {
-		await deleteNote(plugin.app, legacyNoteViewsScriptPath(folder));
-		await deleteNote(plugin.app, legacyTablesScriptPath(folder));
-	}
-}
-
-/**
- * Write the generated view stylesheets into the configured styles folder:
- * one per note kind (lifeline-channels.css, lifeline-playlists.css,
- * lifeline-watchlater.css, lifeline-liked.css, lifeline-liked-music.css).
- * Every view script reads its own file at view time, so they must exist
- * before the notes are rendered. The bookkeeping key (stylesFolderWritten)
- * trashes copies left in a previous styles folder, mirroring
- * writeGeneratedScript's cleanup, and the superseded single
- * lifeline-views.css is removed from both folders on the same pass. The
- * dashboard stylesheet from an older build is also swept: the native dashboard
- * lives in the plugin's styles.css now.
- *
- * A missing or unreadable stylesheet leaves views unstyled but functional, so
- * a failure here is recorded by the caller and never blocks the scripts.
- */
-async function writeViewStylesheets(plugin: LifelinePlugin): Promise<void> {
-	const vault = plugin.app.vault;
-	const folder = normalizeStylesFolder(plugin.settings.stylesFolder);
-	requireSet(folder, 'styles folder');
-	for (const kind of NOTE_VIEW_KINDS) {
-		await writeNote(vault, viewsStylesheetPath(kind, folder), NOTE_VIEWS_CSS_BY_KIND[kind]);
-	}
-	await deleteNote(plugin.app, dashboardStylesheetPath(folder));
-	const previous = plugin.settings.stylesFolderWritten;
-	if (previous !== folder) {
-		plugin.settings.stylesFolderWritten = folder;
-		await plugin.saveSettings();
-		if (previous) {
-			const before = normalizeStylesFolder(previous);
-			for (const kind of NOTE_VIEW_KINDS) {
-				await deleteNote(plugin.app, viewsStylesheetPath(kind, before));
-			}
-			await deleteNote(plugin.app, dashboardStylesheetPath(before));
-		}
-	}
-	// The single shared sheet the four per-kind files replaced is stale in
-	// the current folder and wherever the sheets used to live; each run
-	// sweeps both so a folder move never leaves one behind.
-	const staleFolders = new Set<string>([folder]);
-	if (previous) staleFolders.add(normalizeStylesFolder(previous));
-	for (const stale of staleFolders) {
-		await deleteNote(plugin.app, legacyViewsStylesheetPath(stale));
-	}
-}
-
-/**
- * Write the generated view stylesheets (one per note kind) and the five
- * generated note-view scripts
- * (lifeline-channels.js, lifeline-playlists.js, lifeline-watchlater.js,
- * lifeline-liked.js, lifeline-liked-music.js).
- * Exported so the settings toggle-on can write them immediately, before the
- * next sync bakes the dv.view() calls into the notes. The stylesheets go
- * first: each script reads its own at view time, so they must be in place
- * before any note is rendered. With an error sink each write is isolated
- * (one failing write is recorded and never blocks the others); without one
- * the first failure is rethrown for the caller to report.
- */
-export async function writeNoteViewScripts(
-	plugin: LifelinePlugin,
-	onError?: (err: unknown, path: string) => void,
-): Promise<void> {
-	// Errors land in the array rather than a captured `let`: each step keeps
-	// running so one failing write never blocks the rest, and the first
-	// normalized error is rethrown once everything has been attempted.
-	const firstErrors: Error[] = [];
-	const step = async (fn: () => Promise<void>, path: string): Promise<void> => {
-		try {
-			await fn();
-		} catch (err) {
-			if (onError) onError(err, path);
-			else firstErrors.push(err instanceof Error ? err : new Error(String(err)));
-		}
-	};
-	await step(
-		() => writeViewStylesheets(plugin),
-		dashboardStylesheetPath(plugin.settings.stylesFolder),
-	);
-	// The video scripts join channel avatars from Channels.md, so the note's
-	// vault path is baked in beside the script: a local avatar belongs to that
-	// note, not to the playlist note the view is reading.
-	const channelsPath = outputPaths(plugin.settings.outputFolder).channels;
-	for (const kind of NOTE_VIEW_KINDS) {
-		await step(
-			() =>
-				writeGeneratedScript(
-					plugin,
-					(folder) => noteViewScriptPath(kind, folder),
-					renderNoteViewScript(kind, plugin.settings.stylesFolder, channelsPath),
-				),
-			noteViewScriptPath(kind, plugin.settings.dashboardScriptsFolder),
-		);
-	}
-	const firstError = firstErrors[0];
-	if (firstError !== undefined) throw firstError;
-}
-
-/**
  * The journal-name set both the sync and an offline note rewrite use. '' or
  * an absent folder means no links at all; '/' reads the vault root's direct
  * children, anything else is walked recursively. `today` is the render day, so
@@ -1679,10 +1454,6 @@ export async function removeNoteViews(plugin: LifelinePlugin): Promise<void> {
 		} catch (err) {
 			firstErrors.push(err instanceof Error ? err : new Error(String(err)));
 		}
-	}
-	for (const kind of NOTE_VIEW_KINDS) {
-		await deleteNote(plugin.app, noteViewScriptPath(kind, plugin.settings.dashboardScriptsFolder));
-		await deleteNote(plugin.app, viewsStylesheetPath(kind, plugin.settings.stylesFolder));
 	}
 	const firstError = firstErrors[0];
 	if (firstError !== undefined) throw firstError;
@@ -2212,7 +1983,7 @@ async function ensureFolder(vault: Vault, folder: string): Promise<void> {
  * A note with 300 field-heavy bullets costs Obsidian 150 to 250 ms to open,
  * every time, because the whole body is parsed and rendered before the view
  * even runs. With the bullets in `Name.data.md` the note renders one view, and
- * the view reads the bullets through Dataview's index. `dataContent` builds
+ * the view reads the bullets through the native view parser. `dataContent` builds
  * that companion from the bullet block; null means this note has no view, so it
  * keeps every bullet and any stale companion is trashed, which is what turns
  * Views in notes off back into the single-file layout.
@@ -2278,17 +2049,12 @@ async function deleteNote(app: App, path: string): Promise<void> {
 
 /**
  * Folder settings a write needs that are still blank. Output and journal
- * always matter; the script and styles folders only when a feature writes
- * into them. Blank means unset, never the vault root.
+ * folders always matter. Blank means unset, never the vault root.
  */
 export function unsetFolders(settings: LifelineSettings): string[] {
 	const unset: string[] = [];
 	if (!normalizeFolder(settings.outputFolder)) unset.push('output folder');
 	if (!normalizeFolder(settings.journalFolder)) unset.push('journal folder');
-	if (settings.noteViews) {
-		if (!normalizeScriptsFolder(settings.dashboardScriptsFolder)) unset.push('script folder');
-		if (!normalizeStylesFolder(settings.stylesFolder)) unset.push('styles folder');
-	}
 	return unset;
 }
 
