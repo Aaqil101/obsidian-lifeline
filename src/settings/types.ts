@@ -384,8 +384,8 @@ export interface LifelineSettings {
 	 *  carry (Video bullet fields sub-page). Duration and the Shorts flag are
 	 *  not here: they follow `shortsDetection`. */
 	videoFields: VideoFieldSettings;
-	/** Where the dashboard lives: off, the Dashboard.md note, the workspace
-	 *  tab, or both. Read live by the note, the tab, and the commands. */
+	/** Where the dashboard lives: off, the Dashboard.md note, or the workspace
+	 *  tab. Read live by the note, the tab, and the commands. */
 	dashboardMode: DashboardMode;
 	/** Which live sections render on Dashboard.md and the dashboard tab. */
 	dashboardSections: DashboardSections;

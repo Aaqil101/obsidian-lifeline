@@ -311,7 +311,7 @@ export default class LifelinePlugin extends Plugin {
 	 */
 	async createDashboard(options?: { open?: boolean }): Promise<boolean> {
 		if (!dashboardIncludesNote(this.settings.dashboardMode)) {
-			new Notice('The dashboard note is off. Choose note or both in the plugin settings.');
+			new Notice('The dashboard note is off. Choose the note mode in settings.');
 			return false;
 		}
 		if (this.stateLoadError) {

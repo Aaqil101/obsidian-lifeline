@@ -35,7 +35,7 @@ export function renderDisabledDashboardNote(): string {
 		'# YouTube dashboard',
 		'',
 		'> [!info] Dashboard is off',
-		'> Choose **Note**, **Tab**, or **Both** under **Settings → Lifeline → Dashboard** to use it again.',
+		'> Choose **Note** or **Tab** under **Settings → Lifeline → Dashboard** to use it again.',
 		'',
 	].join('\n');
 }

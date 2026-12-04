@@ -1558,7 +1558,7 @@ export async function writeDashboardNote(plugin: LifelinePlugin): Promise<string
 		throw new SyncError(
 			'io',
 			'settings',
-			'The dashboard note is off. Choose Note or Both in Lifeline settings.',
+			'The dashboard note is off. Choose Note in Lifeline settings.',
 		);
 	}
 	requireSet(normalizeFolder(plugin.settings.outputFolder), 'output folder');

@@ -1,7 +1,7 @@
 /**
- * Dashboard sub-page: one Dashboard mode choice plus the section checklist.
+ * Dashboard sub-page: one Dashboard location choice plus the section checklist.
  * The heading shows only the actions the current mode allows: **Open dashboard
- * tab** for Tab/Both and **Write dashboard note now** for Note/Both.
+ * tab** for Tab and **Write dashboard note now** for Note.
  *
  * The dashboard is native now, so the mode no longer needs Dataview and the
  * section rows do not rewrite the note: the open block and the optional tab
@@ -56,9 +56,9 @@ export function renderDashboardPage(host: SettingsHost, containerEl: HTMLElement
 	});
 
 	const dashboardSetting = new Setting(card)
-		.setName('Dashboard')
+		.setName('Dashboard location')
 		.setDesc(
-			'Choose where the dashboard lives. Note writes Dashboard.md; Tab opens a workspace tab; Both keeps the note and the tab; Off disables both. Tab only turns an existing Dashboard.md into a pointer note.',
+			'Choose where the dashboard opens. Note writes Dashboard.md and refreshes it after every sync. Tab opens a workspace tab. Off hides it. The dashboard is native, so no script or styles folder is needed.',
 		);
 	menuDropdown(dashboardSetting, DASHBOARD_MODE_OPTIONS, settings.dashboardMode, async (value) => {
 		const mode = normalizeDashboardMode(value);

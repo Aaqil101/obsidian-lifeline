@@ -260,16 +260,15 @@ Dated fields are the playlist `date` and Watch Later `date`, `removed_on` on a r
 
 ## Dashboard note
 
-The dashboard is opt-in. Under **Notes → Dashboard → Dashboard**, choose where it lives:
+The dashboard is opt-in. Under **Notes → Dashboard**, choose **Dashboard location**:
 
 - **Off**: no dashboard.
 - **Note**: `Dashboard.md` at the top of the output folder. It is searchable, linkable, and queryable.
 - **Tab**: a workspace tab only. If `Dashboard.md` already exists, it becomes a short pointer note.
-- **Both**: the note and the tab.
 
-The dashboard no longer needs the community [Dataview](https://github.com/blacksmithgu/obsidian-dataview) plugin; Lifeline renders it itself. The tab opens from the dashboard ribbon icon or **Lifeline: Open dashboard**, follows the same live updates as the note, and reveals or opens note tabs for internal links instead of replacing the dashboard.
+The dashboard no longer needs the community [Dataview](https://github.com/blacksmithgu/obsidian-dataview) plugin; Lifeline renders it itself. The note and tab are native, so there is no script or styles folder to configure. The tab opens from the dashboard ribbon icon or **Lifeline: Open dashboard**, follows the same live updates as the note, and reveals or opens note tabs for internal links instead of replacing the dashboard.
 
-When the mode includes the note, it holds frontmatter (`type`, `last_synced`, `channel_count`, `playlist_count`, `video_count`) and one `lifeline-dashboard` block. There are no headings, because the hero carries the title. Lifeline draws the panels natively from its own sync state, so an open dashboard follows a sync or a settings change without a manual refresh:
+In Note mode, the note holds frontmatter (`type`, `last_synced`, `channel_count`, `playlist_count`, `video_count`) and one `lifeline-dashboard` block. There are no headings, because the hero carries the title. Lifeline draws the panels natively from its own sync state, so an open dashboard follows a sync or a settings change without a manual refresh:
 
 - **Header:** a hero with the title, a status badge (**Synced**, **Synced with issues**, **Sync failed**, or **Never synced**), the last sync line with counts, and KPI chips for channels, playlists, videos, and **New since sync**. The first three chips open Channels.md or scroll to the playlists panel.
   - The hero shows the top four channel banners in a mosaic by default. Under **Dashboard → Hero banner**, you can pick one channel instead, and its banner fills the hero. **Banner crop** sets which part of a wide banner stays in view. Click a point on the preview, or focus it and use the arrow keys (Shift for bigger steps, Home to recenter). Both settings apply without a sync.
@@ -281,7 +280,7 @@ Four toggles under **Notes → Dashboard** turn each panel on or off: **New sinc
 
 Counts are formatted like YouTube (`109M`, `4.67K`). Hover a number to see the full value.
 
-The dashboard repaints after every sync, and section, limit, hero, and crop changes take effect immediately. In Note or Both mode, rewrite the note with **Create dashboard note**, **Refresh dashboard note**, or the refresh icon on the Dashboard sub-page. In Tab or Both mode, open the tab from the dashboard ribbon icon, **Lifeline: Open dashboard**, or the tab icon on the Dashboard sub-page. The dashboard makes no API calls of its own and writes no script or stylesheet into the vault. In Note and Both mode, its frontmatter stays queryable with Dataview like any other note.
+The dashboard repaints after every sync, and section, limit, hero, and crop changes take effect immediately. In Note mode, rewrite the note with **Create dashboard note**, **Refresh dashboard note**, or the refresh icon on the Dashboard sub-page. In Tab mode, open the tab from the dashboard ribbon icon, **Lifeline: Open dashboard**, or the tab icon on the Dashboard sub-page. The dashboard makes no API calls of its own and writes no script or stylesheet into the vault. In Note mode, its frontmatter stays queryable with Dataview like any other note.
 
 ## Views in notes
 
