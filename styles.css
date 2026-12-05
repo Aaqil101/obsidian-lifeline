@@ -270,9 +270,9 @@
 
 /* The menu button stands in for a native select in these rows. */
 .lifeline-settings-page .lifeline-settings-card .lifeline-menu-dropdown {
-	width: 180px;
-	min-width: 180px;
-	max-width: 100%;
+	width: auto;
+	min-width: 0;
+	max-width: 260px;
 }
 
 .lifeline-settings-page .lifeline-settings-card .setting-item-heading {
