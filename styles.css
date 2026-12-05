@@ -1362,7 +1362,7 @@
 .lifeline-views .lv-seg {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    gap: 1px;
     min-height: 0;
     height: auto;
     padding: 2px;
@@ -1371,12 +1371,12 @@
     background: var(--background-secondary);
 }
 .lifeline-views .lv-seg-btn {
-    padding: 3px 9px;
+    padding: 3px 7px;
     border: none;
     border-radius: 5px;
     background: none;
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: 11.5px;
     line-height: 1.2;
     white-space: nowrap;
     cursor: pointer;
@@ -1389,7 +1389,7 @@
 .lifeline-views .lv-seg-btn.on {
     background: var(--background-modifier-hover);
     color: var(--text-normal);
-    font-weight: 600;
+    font-weight: 500;
     box-shadow: none;
 }
 .lifeline-views .lv-refresh {
