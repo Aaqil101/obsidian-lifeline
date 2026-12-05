@@ -255,10 +255,16 @@
 }
 
 .lifeline-settings-page .lifeline-settings-card .setting-item-control input[type='text'],
-.lifeline-settings-page .lifeline-settings-card .setting-item-control input[type='number'],
 .lifeline-settings-page .lifeline-settings-card .setting-item-control select {
 	width: 180px;
 	min-width: 180px;
+	max-width: 100%;
+}
+
+/* Numeric rows only need room for a short value. */
+.lifeline-settings-page .lifeline-settings-card .setting-item-control input[type='number'] {
+	width: 72px;
+	min-width: 72px;
 	max-width: 100%;
 }
 
@@ -311,7 +317,6 @@
 	}
 
 	.lifeline-settings-page .lifeline-settings-card .setting-item-control input[type='text'],
-	.lifeline-settings-page .lifeline-settings-card .setting-item-control input[type='number'],
 	.lifeline-settings-page .lifeline-settings-card .setting-item-control select,
 	.lifeline-settings-page .lifeline-settings-card .setting-item-control textarea {
 		width: 100%;
