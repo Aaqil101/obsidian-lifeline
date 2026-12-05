@@ -261,7 +261,8 @@
 	max-width: 100%;
 }
 
-/* Numeric rows only need room for a short value. */
+/* Numeric rows only need room for a short value, on every settings page. */
+.lifeline-settings-group .setting-item-control input[type='number'],
 .lifeline-settings-page .lifeline-settings-card .setting-item-control input[type='number'] {
 	width: 72px;
 	min-width: 72px;
@@ -272,13 +273,6 @@
 	width: 360px;
 	min-width: 180px;
 	max-width: 100%;
-}
-
-/* The menu button stands in for a native select in these rows. */
-.lifeline-settings-page .lifeline-settings-card .lifeline-menu-dropdown {
-	width: auto;
-	min-width: 0;
-	max-width: 260px;
 }
 
 .lifeline-settings-page .lifeline-settings-card .setting-item-heading {
@@ -319,11 +313,6 @@
 	.lifeline-settings-page .lifeline-settings-card .setting-item-control input[type='text'],
 	.lifeline-settings-page .lifeline-settings-card .setting-item-control select,
 	.lifeline-settings-page .lifeline-settings-card .setting-item-control textarea {
-		width: 100%;
-		min-width: 0;
-	}
-
-	.lifeline-settings-page .lifeline-settings-card .lifeline-menu-dropdown {
 		width: 100%;
 		min-width: 0;
 	}
@@ -2551,7 +2540,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    min-width: 120px;
+    width: auto;
+    min-width: 0;
     max-width: 260px;
     height: auto;
     min-height: 0;

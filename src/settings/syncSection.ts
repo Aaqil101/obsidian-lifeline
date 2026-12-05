@@ -20,15 +20,18 @@ export function syncGroup(host: SettingsHost): SettingDefinitionGroup {
 		'Sync interval (hours)',
 		'Checked once at startup: Lifeline syncs if the last one is older than this. This is not a background scheduler, so nothing syncs while Obsidian is closed.',
 		(setting) => {
-			setting.addText((text) =>
-				text.setPlaceholder('20').setValue(String(settings.syncIntervalHours)).onChange(async (value) => {
-					const parsed = Number(value);
-					if (Number.isFinite(parsed) && parsed > 0) {
-						settings.syncIntervalHours = parsed;
-						await plugin.saveSettings();
-					}
-				}),
-			);
+			setting.addText((text) => {
+				text.inputEl.type = 'number';
+				text.setPlaceholder('20')
+					.setValue(String(settings.syncIntervalHours))
+					.onChange(async (value) => {
+						const parsed = Number(value);
+						if (Number.isFinite(parsed) && parsed > 0) {
+							settings.syncIntervalHours = parsed;
+							await plugin.saveSettings();
+						}
+					});
+			});
 		},
 	);
 
@@ -36,9 +39,9 @@ export function syncGroup(host: SettingsHost): SettingDefinitionGroup {
 		'Quota soft limit',
 		'Soft warning per sync run, in quota units. YouTube’s default budget is 10,000 a day and each list call costs 1 unit.',
 		(setting) => {
-			setting.addText((text) =>
-				text
-					.setPlaceholder('8000')
+			setting.addText((text) => {
+				text.inputEl.type = 'number';
+				text.setPlaceholder('8000')
 					.setValue(String(settings.quotaSoftLimit))
 					.onChange(async (value) => {
 						const parsed = Number(value);
@@ -46,8 +49,8 @@ export function syncGroup(host: SettingsHost): SettingDefinitionGroup {
 							settings.quotaSoftLimit = parsed;
 							await plugin.saveSettings();
 						}
-					}),
-			);
+					});
+			});
 		},
 	);
 
