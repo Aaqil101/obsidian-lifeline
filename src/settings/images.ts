@@ -98,6 +98,7 @@ export function imagesGroup(host: SettingsHost): SettingDefinitionGroup {
 	return {
 		type: 'group',
 		heading: 'Images',
+		cls: 'lifeline-settings-group',
 		items: [avatars, thumbnails, blurred, autoBlur, folder],
 	};
 }

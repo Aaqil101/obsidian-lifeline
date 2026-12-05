@@ -167,18 +167,135 @@
 	color: var(--text-muted);
 }
 
-/* The card look comes from Obsidian's native `.setting-group` /
-   `.setting-items` classes (1.14+); no custom card styles here. */
+/* Sub-page shell: one inset rhythm for every settings page. */
+.lifeline-settings-page {
+	max-width: 760px;
+	margin: 0 auto;
+	padding-bottom: 32px;
+}
+
+.lifeline-settings-header {
+	margin: 4px 0 18px;
+	padding: 0 var(--setting-items-padding-x, 16px) 12px;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.lifeline-settings-intro {
+	margin: 0;
+	color: var(--text-muted);
+	line-height: var(--line-height-normal);
+}
+
+/* Prose inside a settings card needs the card's own inset. */
 .lifeline-settings-note {
 	margin: 0;
-	padding: var(--setting-items-padding-y, 16px) var(--setting-items-padding-x, 16px);
+	padding: 10px var(--setting-items-padding-x, 16px);
+	border-bottom: 1px solid var(--background-modifier-border);
 	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	line-height: var(--line-height-normal);
+}
+
+.lifeline-settings-page .lifeline-settings-card {
+	margin: 0 0 18px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background-color: var(--background-secondary);
+	overflow: hidden;
+}
+
+/* The native group and items each paint a surface; keep one card colour. */
+.lifeline-settings-page .lifeline-settings-card .setting-items,
+.lifeline-settings-page .lifeline-settings-card .setting-item-heading {
+	background-color: transparent;
+}
+
+.lifeline-settings-page .lifeline-settings-card .setting-items {
+	border: none;
+}
+
+.lifeline-settings-page .lifeline-settings-card .setting-item {
+	align-items: flex-start;
+	padding: 12px var(--setting-items-padding-x, 16px);
+}
+
+.lifeline-settings-page .lifeline-settings-card .setting-item-info {
+	min-width: 0;
+	padding-right: 16px;
+}
+
+.lifeline-settings-page .lifeline-settings-card .setting-item-name {
+	font-weight: var(--font-medium);
+}
+
+.lifeline-settings-page .lifeline-settings-card .setting-item-description {
+	margin-top: 2px;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	line-height: var(--line-height-tight);
+}
+
+.lifeline-settings-page .lifeline-settings-card .setting-item-control {
+	flex: 0 1 auto;
+	min-width: 0;
+	justify-content: flex-end;
+}
+
+.lifeline-settings-page .lifeline-settings-card .setting-item-control input[type='text'],
+.lifeline-settings-page .lifeline-settings-card .setting-item-control input[type='number'],
+.lifeline-settings-page .lifeline-settings-card .setting-item-control select,
+.lifeline-settings-page .lifeline-settings-card .setting-item-control textarea {
+	min-width: 180px;
+	max-width: 100%;
+}
+
+.lifeline-settings-page .lifeline-settings-card .setting-item-control textarea {
+	width: 360px;
+}
+
+/* The menu button stands in for a native select in these rows. */
+.lifeline-settings-page .lifeline-settings-card .lifeline-menu-dropdown {
+	min-width: 180px;
+}
+
+.lifeline-settings-page .lifeline-settings-card .setting-item-heading {
+	padding: 12px var(--setting-items-padding-x, 16px);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+@media (max-width: 640px) {
+	.lifeline-settings-page .lifeline-settings-card .setting-item {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 8px;
+	}
+
+	.lifeline-settings-page .lifeline-settings-card .setting-item-info {
+		padding-right: 0;
+	}
+
+	.lifeline-settings-page .lifeline-settings-card .setting-item-control {
+		justify-content: flex-start;
+	}
+
+	.lifeline-settings-page .lifeline-settings-card .setting-item-control input[type='text'],
+	.lifeline-settings-page .lifeline-settings-card .setting-item-control input[type='number'],
+	.lifeline-settings-page .lifeline-settings-card .setting-item-control select,
+	.lifeline-settings-page .lifeline-settings-card .setting-item-control textarea {
+		width: 100%;
+		min-width: 0;
+	}
+
+	.lifeline-settings-page .lifeline-settings-card .lifeline-menu-dropdown {
+		width: 100%;
+		min-width: 0;
+	}
 }
 
 /* Saved-playlist collector sub-page (Mode 1 steps, feedback, script). */
 .lifeline-settings-steps {
 	margin: 0;
-	padding: var(--setting-items-padding-y, 16px) var(--setting-items-padding-x, 16px) 0
+	padding: 10px var(--setting-items-padding-x, 16px) 10px
 		calc(var(--setting-items-padding-x, 16px) + 20px);
 	color: var(--text-muted);
 }

@@ -8,7 +8,7 @@ import { Notice, Setting } from 'obsidian';
 import { removeImportedPlaylistId } from '../playlistIds';
 import { isSystemPlaylistId, SYSTEM_PLAYLISTS, systemPlaylistTitle } from '../systemPlaylists';
 import { renderCollectSection } from './collectPage';
-import { authErrorMessage, group, noteParagraph, type SettingsHost } from './ui';
+import { authErrorMessage, group, noteParagraph, pageIntro, type SettingsHost } from './ui';
 
 interface PlaylistRow {
 	id: string;
@@ -23,6 +23,11 @@ export function renderPlaylistBackupPage(host: SettingsHost, containerEl: HTMLEl
 	const catalogIds = new Set(catalog.map((playlist) => playlist.id));
 	const created = catalog.filter((playlist) => !playlist.saved);
 	const saved = catalog.filter((playlist) => playlist.saved);
+
+	pageIntro(
+		containerEl,
+		'Choose which playlists get a note. Everything is backed up on the first sync, then only the rows you leave on.',
+	);
 
 	/** Add one toggle row; the ID doubles as the description when it adds information. */
 	const addRow = (card: HTMLElement, entry: PlaylistRow, note?: string): void => {
@@ -57,8 +62,11 @@ export function renderPlaylistBackupPage(host: SettingsHost, containerEl: HTMLEl
 		}
 	};
 
-	const createdCard = group(containerEl, 'Created by me', (heading) =>
-		addRefreshButton(host, heading),
+	const createdCard = group(
+		containerEl,
+		'Created by me',
+		'Playlists you own. Use the heading icon to refetch the list after a change on YouTube.',
+		(heading) => addRefreshButton(host, heading),
 	);
 	if (created.length === 0) {
 		noteParagraph(
@@ -71,7 +79,11 @@ export function renderPlaylistBackupPage(host: SettingsHost, containerEl: HTMLEl
 		for (const playlist of created) addRow(createdCard, playlist);
 	}
 
-	const savedCard = group(containerEl, 'Saved from other channels');
+	const savedCard = group(
+		containerEl,
+		'Saved from other channels',
+		'Playlists you saved from channels you may not be subscribed to.',
+	);
 	if (saved.length === 0) {
 		noteParagraph(
 			savedCard,
@@ -84,8 +96,11 @@ export function renderPlaylistBackupPage(host: SettingsHost, containerEl: HTMLEl
 	// The two system lists never enter the catalog or the tracked arrays: their
 	// own booleans are the opt-in, and sync adds the enabled ids to a run's
 	// working sets. They still produce notes, so they belong on this page.
-	const systemCard = group(containerEl, 'System lists');
-	noteParagraph(systemCard, 'These lists never appear in your playlist catalog. Turning one on writes its own note.');
+	const systemCard = group(
+		containerEl,
+		'System lists',
+		'These lists never appear in your playlist catalog. Turning one on writes its own note.',
+	);
 	for (const entry of SYSTEM_PLAYLISTS) {
 		const noteName = entry.notePath === 'likedVideos' ? 'Liked Videos.md' : 'Liked Music.md';
 		// A legacy hand-tracked id still backs the list up even with its boolean
@@ -121,9 +136,9 @@ export function renderPlaylistBackupPage(host: SettingsHost, containerEl: HTMLEl
 		unresolved.push(id);
 	}
 	if (unresolved.length > 0) {
-		const unresolvedCard = group(containerEl, 'Not resolved yet');
-		noteParagraph(
-			unresolvedCard,
+		const unresolvedCard = group(
+			containerEl,
+			'Not resolved yet',
 			'These IDs are backed up but are not in the latest playlist list. The next sync retries their titles.',
 		);
 		for (const id of unresolved) {

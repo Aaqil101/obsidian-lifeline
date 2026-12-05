@@ -66,6 +66,7 @@ export function syncGroup(host: SettingsHost): SettingDefinitionGroup {
 	return {
 		type: 'group',
 		heading: 'Sync',
+		cls: 'lifeline-settings-group',
 		items: [interval, quota, syncNow],
 	};
 }

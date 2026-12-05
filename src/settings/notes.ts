@@ -28,7 +28,7 @@ import {
 	DEFAULT_SHORTS_DETECTION,
 	VIDEO_FIELD_ROWS,
 } from './types';
-import { group, menuDropdown, pageDefinition, renderRow, type SettingsHost } from './ui';
+import { group, menuDropdown, pageDefinition, pageIntro, renderRow, type SettingsHost } from './ui';
 
 /** Landing group: output folder, the sub-page doors, and the shared folders. */
 export function notesGroup(host: SettingsHost): SettingDefinitionGroup {
@@ -165,6 +165,7 @@ export function notesGroup(host: SettingsHost): SettingDefinitionGroup {
 	return {
 		type: 'group',
 		heading: 'Notes',
+		cls: 'lifeline-settings-group',
 		items: [
 			outputFolder,
 			journalFolder,
@@ -181,18 +182,27 @@ export function notesGroup(host: SettingsHost): SettingDefinitionGroup {
 /** Channels.md fields sub-page: one toggle per field, plus a reset in the heading. */
 export function renderChannelsFieldsPage(host: SettingsHost, containerEl: HTMLElement): void {
 	const { settings } = host.plugin;
-	const card = group(containerEl, 'Channels.md fields', (heading) => {
-		heading.addExtraButton((button) =>
-			button
-				.setIcon('rotate-ccw')
-				.setTooltip('Reset all fields to defaults')
-				.onClick(async () => {
-					settings.channelsFields = { ...DEFAULT_CHANNELS_FIELDS };
-					await host.plugin.saveSettings();
-					host.refresh();
-				}),
-		);
-	});
+	pageIntro(
+		containerEl,
+		'Pick which fields each channel entry carries. The statistics rows cost 1 quota unit per 50 channels per sync while any is on.',
+	);
+	const card = group(
+		containerEl,
+		'Channels.md fields',
+		'Turning a field off strips it on the next sync. Reset restores every field to its default.',
+		(heading) => {
+			heading.addExtraButton((button) =>
+				button
+					.setIcon('rotate-ccw')
+					.setTooltip('Reset all fields to defaults')
+					.onClick(async () => {
+						settings.channelsFields = { ...DEFAULT_CHANNELS_FIELDS };
+						await host.plugin.saveSettings();
+						host.refresh();
+					}),
+			);
+		},
+	);
 
 	for (const row of FIELD_ROWS) {
 		const setting = new Setting(card).setName(row.name);
@@ -214,18 +224,27 @@ export function renderChannelsFieldsPage(host: SettingsHost, containerEl: HTMLEl
  */
 export function renderVideoFieldsPage(host: SettingsHost, containerEl: HTMLElement): void {
 	const { settings } = host.plugin;
-	const card = group(containerEl, 'Video bullet fields', (heading) => {
-		heading.addExtraButton((button) =>
-			button
-				.setIcon('rotate-ccw')
-				.setTooltip('Reset all fields to defaults')
-				.onClick(async () => {
-					settings.videoFields = { ...DEFAULT_VIDEO_FIELDS };
-					await host.plugin.saveSettings();
-					host.refresh();
-				}),
-		);
-	});
+	pageIntro(
+		containerEl,
+		'Pick which extra facts each playlist and Watch Later video bullet carries. All are on by default, and turning one off strips its field on the next sync.',
+	);
+	const card = group(
+		containerEl,
+		'Video bullet fields',
+		'Duration and the Shorts flag stay under Identify Shorts. Reset restores every field to its default.',
+		(heading) => {
+			heading.addExtraButton((button) =>
+				button
+					.setIcon('rotate-ccw')
+					.setTooltip('Reset all fields to defaults')
+					.onClick(async () => {
+						settings.videoFields = { ...DEFAULT_VIDEO_FIELDS };
+						await host.plugin.saveSettings();
+						host.refresh();
+					}),
+			);
+		},
+	);
 
 	for (const row of VIDEO_FIELD_ROWS) {
 		const setting = new Setting(card).setName(row.name);

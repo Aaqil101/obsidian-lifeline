@@ -6,7 +6,7 @@
  */
 import { Notice, SecretComponent, Setting, type SettingDefinitionGroup } from 'obsidian';
 import { DEFAULT_SETTINGS } from './types';
-import { SECURITY_URL, authErrorMessage, group, pageDefinition, renderRow, type SettingsHost } from './ui';
+import { SECURITY_URL, authErrorMessage, group, pageDefinition, pageIntro, renderRow, type SettingsHost } from './ui';
 
 /** Landing group: are we connected, and how to change that. */
 export function accountGroup(host: SettingsHost): SettingDefinitionGroup {
@@ -45,6 +45,7 @@ export function accountGroup(host: SettingsHost): SettingDefinitionGroup {
 	return {
 		type: 'group',
 		heading: 'Google account',
+		cls: 'lifeline-settings-group',
 		items: [
 			status,
 			pageDefinition(
@@ -60,6 +61,10 @@ export function accountGroup(host: SettingsHost): SettingDefinitionGroup {
 /** Credentials sub-page: the two keychain secrets plus the security notes. */
 export function renderCredentialsPage(host: SettingsHost, containerEl: HTMLElement): void {
 	const { settings } = host.plugin;
+	pageIntro(
+		containerEl,
+		'Secrets live in the system keychain; only their names are stored in data.json.',
+	);
 	const card = group(containerEl, 'Google credentials');
 
 	new Setting(card)

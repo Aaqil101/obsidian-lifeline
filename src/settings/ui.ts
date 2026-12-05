@@ -81,22 +81,40 @@ export function menuDropdown<T extends string>(
 }
 
 /**
- * Imperative group card: a section heading plus a `.setting-items` card.
+ * Imperative group card: a section heading, an optional note, and a
+ * `.setting-items` card.
  *
  * Only sub-pages use this now: the landing groups come from
  * `getSettingDefinitions()`, whose groups carry their own heading. A
  * sub-page is drawn imperatively (its rows depend on live state the
  * definition tree has no way to express), so it keeps this helper.
+ *
+ * A note under a named group becomes the heading's description; a note
+ * without a name is written as an inset paragraph, which is the shape a
+ * card with no heading needs.
  */
 export function group(
 	containerEl: HTMLElement,
-	name: string,
+	name?: string,
+	note?: string,
 	decorateHeading?: (heading: Setting) => void,
 ): HTMLDivElement {
-	const card = containerEl.createDiv({ cls: 'setting-group' });
-	const heading = new Setting(card).setName(name).setHeading();
-	decorateHeading?.(heading);
+	const card = containerEl.createDiv({ cls: 'setting-group lifeline-settings-card' });
+	if (name) {
+		const heading = new Setting(card).setName(name).setHeading();
+		if (note) heading.setDesc(note);
+		decorateHeading?.(heading);
+	} else if (note) {
+		noteParagraph(card, note);
+	}
+
 	return card.createDiv({ cls: 'setting-items' });
+}
+
+/** A short page-level introduction below the framework title. */
+export function pageIntro(containerEl: HTMLElement, text: string): void {
+	const header = containerEl.createDiv({ cls: 'lifeline-settings-header' });
+	header.createEl('p', { cls: 'lifeline-settings-intro', text });
 }
 
 /** How a sub-page module draws itself: a host plus the container to fill. */
@@ -147,6 +165,7 @@ class HostedPage extends SettingPage {
 
 	display(): void {
 		this.containerEl.empty();
+		this.containerEl.addClass('lifeline-settings-page');
 		this.bound.render(this.bound.host, this.containerEl);
 	}
 }
@@ -176,7 +195,7 @@ export function pageDefinition(
 
 /** Muted paragraph inside a card, for prose that is not a setting row. */
 export function noteParagraph(card: HTMLElement, text: string): void {
-	card.createEl('p', { cls: 'lifeline-settings-note', text });
+	card.createEl('p', { cls: 'setting-item-description lifeline-settings-note', text });
 }
 
 /** Human-readable message for auth/catalog failures shown in notices. */

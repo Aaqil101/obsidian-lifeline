@@ -26,36 +26,46 @@ import { openDashboard } from '../dashboard/open';
 import { heroChannelSetting } from './channelPicker';
 import { heroFocusSetting } from './heroFocus';
 import { DASHBOARD_LIMIT_ROWS, DASHBOARD_ROWS } from './types';
-import { group, menuDropdown, type SettingsHost } from './ui';
+import { group, menuDropdown, pageIntro, type SettingsHost } from './ui';
 
 export function renderDashboardPage(host: SettingsHost, containerEl: HTMLElement): void {
 	const { plugin } = host;
 	const { settings } = plugin;
 
-	const card = group(containerEl, 'Dashboard', (heading) => {
-		if (dashboardIncludesTab(settings.dashboardMode)) {
-			heading.addExtraButton((button) =>
-				button
-					.setIcon('layout-dashboard')
-					.setTooltip('Open dashboard tab')
-					.onClick(() => {
-						void openDashboard(plugin);
-					}),
-			);
-		}
-		if (dashboardIncludesNote(settings.dashboardMode)) {
-			heading.addExtraButton((button) =>
-				button
-					.setIcon('refresh-cw')
-					.setTooltip('Write dashboard note now')
-					.onClick(() => {
-						void plugin.createDashboard();
-					}),
-			);
-		}
-	});
+	pageIntro(
+		containerEl,
+		'Choose where the dashboard opens and which panels it draws. The dashboard is native, so no script or styles folder is needed.',
+	);
 
-	const dashboardSetting = new Setting(card)
+	const dashboardCard = group(
+		containerEl,
+		'Dashboard',
+		'Where the dashboard opens, and which heading actions it offers.',
+		(heading) => {
+			if (dashboardIncludesTab(settings.dashboardMode)) {
+				heading.addExtraButton((button) =>
+					button
+						.setIcon('layout-dashboard')
+						.setTooltip('Open dashboard tab')
+						.onClick(() => {
+							void openDashboard(plugin);
+						}),
+				);
+			}
+			if (dashboardIncludesNote(settings.dashboardMode)) {
+				heading.addExtraButton((button) =>
+					button
+						.setIcon('refresh-cw')
+						.setTooltip('Write dashboard note now')
+						.onClick(() => {
+							void plugin.createDashboard();
+						}),
+				);
+			}
+		},
+	);
+
+	const dashboardSetting = new Setting(dashboardCard)
 		.setName('Dashboard location')
 		.setDesc(
 			'Choose where the dashboard opens. Note writes Dashboard.md and refreshes it after every sync. Tab opens a workspace tab. Off hides it. The dashboard is native, so no script or styles folder is needed.',
@@ -72,8 +82,13 @@ export function renderDashboardPage(host: SettingsHost, containerEl: HTMLElement
 	// The crop preview lives under the pick row and follows it, so the pick
 	// row is given a hook that repoints the preview instead of the whole page
 	// re-rendering (which would drop the settings scroll position).
+	const heroCard = group(
+		containerEl,
+		'Hero banner',
+		'The full-bleed banner at the top of the dashboard. Both rows are read live, so changes need no sync.',
+	);
 	let repointCrop: ((url: string) => void) | null = null;
-	heroChannelSetting(card, {
+	heroChannelSetting(heroCard, {
 		app: plugin.app,
 		name: 'Hero banner',
 		desc: 'Show one channel\'s banner full-bleed across the dashboard hero. Leave empty, or pick a channel without a banner, for the default mosaic of top channels. Read live by the open dashboard, so no sync is needed.',
@@ -88,7 +103,7 @@ export function renderDashboardPage(host: SettingsHost, containerEl: HTMLElement
 		onPick: (url) => repointCrop?.(url),
 	});
 
-	const showCrop = heroFocusSetting(card, {
+	const showCrop = heroFocusSetting(heroCard, {
 		plugin,
 		name: 'Banner crop',
 		desc: 'Which part of the banner the hero keeps: a banner is much wider than the hero, so the rest is cropped away. Select a point on the preview, or focus it and use the arrow keys (Shift for larger steps, Home to recenter). Read live, like the pick itself.',
@@ -101,8 +116,14 @@ export function renderDashboardPage(host: SettingsHost, containerEl: HTMLElement
 	repointCrop = showCrop;
 	showCrop(settings.dashboardHeroChannel);
 
+	const panelsCard = group(
+		containerEl,
+		'Panels',
+		'Which panels the dashboard draws, and how many rows each list keeps.',
+	);
+
 	for (const row of DASHBOARD_ROWS) {
-		new Setting(card).setName(row.name).addToggle((toggle) => {
+		new Setting(panelsCard).setName(row.name).addToggle((toggle) => {
 			const key = row.key;
 			toggle.setValue(settings.dashboardSections[key]).onChange(async (on) => {
 				settings.dashboardSections[key] = on;
@@ -114,7 +135,7 @@ export function renderDashboardPage(host: SettingsHost, containerEl: HTMLElement
 	}
 
 	for (const row of DASHBOARD_LIMIT_ROWS) {
-		new Setting(card).setName(row.name).setDesc(row.desc).addText((text) => {
+		new Setting(panelsCard).setName(row.name).setDesc(row.desc).addText((text) => {
 			text.inputEl.type = 'number';
 			text.inputEl.min = '1';
 			text.inputEl.max = '100';

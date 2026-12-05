@@ -19,18 +19,27 @@ import {
 } from './types';
 import { MAX_VIEW_PAGE_SIZE, MIN_VIEW_PAGE_SIZE, normalizeViewPageSize } from '../views/kind';
 import { removeNoteViews } from '../sync';
-import { group, menuDropdown, type SettingsHost } from './ui';
+import { group, menuDropdown, pageIntro, type SettingsHost } from './ui';
 
 export function renderViewsPage(host: SettingsHost, containerEl: HTMLElement): void {
 	const { plugin } = host;
 	const { settings } = plugin;
 
-	const card = group(containerEl, 'Views in notes');
+	pageIntro(
+		containerEl,
+		'Draw live views in place of the entries in your notes, and choose how each one looks. Every option except the master toggle is read at render time, so no sync is needed.',
+	);
+
+	const viewsCard = group(
+		containerEl,
+		'Views in notes',
+		'A live view in place of the entries, with the data kept in a companion note beside it. Each note type can use its own layout.',
+	);
 
 	// Opt-in native views. Turning the toggle off strips the fences from the
 	// notes and folds the companion data notes back immediately. Turning it on
 	// needs the next sync to write the fences.
-	new Setting(card)
+	new Setting(viewsCard)
 		.setName('Views in notes')
 		.setDesc(
 			'Draw a live view in place of the entries in each note, with search and a layout picker, and keep the entries in a companion data note beside it. No community plugin, script folder, or styles folder is needed. Changes apply on the next sync, and an old install is migrated once on launch.',
@@ -57,8 +66,14 @@ export function renderViewsPage(host: SettingsHost, containerEl: HTMLElement): v
 	// reads its own layout out of the live plugin settings at render time, so
 	// the next re-render of an open note picks the new value up with no sync
 	// or note rewrite.
+	const layoutsCard = group(
+		containerEl,
+		'Layouts',
+		'Poster, Chips, or Table for each note type. A layout picked in a note toolbar lands in the same setting.',
+	);
+
 	for (const row of LAYOUT_ROWS) {
-		const setting = new Setting(card)
+		const setting = new Setting(layoutsCard)
 			.setName(row.name)
 			.setDesc(settings.noteViews ? row.desc : `${row.desc} Only applies while Views in notes is on.`);
 		// Every kind offers the same three layouts; the lists stay per kind so
@@ -74,9 +89,14 @@ export function renderViewsPage(host: SettingsHost, containerEl: HTMLElement): v
 
 	// Order the entries are drawn in, by date. Read live at render time like the
 	// layouts, so no sync is needed.
+	const displayCard = group(
+		containerEl,
+		'Display',
+		'Ordering, Shorts, removed videos, and paging for every view.',
+	);
 	const sortDesc =
 		'Order of the channels or videos in every view, by the date each one was subscribed or added. Newest first lists the most recent date at the top; oldest first lists the earliest. Entries without a date go last.';
-	const sortSetting = new Setting(card)
+	const sortSetting = new Setting(displayCard)
 		.setName('Sort order')
 		.setDesc(settings.noteViews ? sortDesc : `${sortDesc} Only applies while Views in notes is on.`);
 	menuDropdown(sortSetting, VIEW_SORT_OPTIONS, settings.viewSortOrder, async (value) => {
@@ -90,7 +110,7 @@ export function renderViewsPage(host: SettingsHost, containerEl: HTMLElement): v
 	// points there for anyone who sets this first.
 	const shortsDesc =
 		'What the video views and the dashboard new-since-sync feed show: Everything (the default), Videos only, or Shorts only. The control in each video view changes this too. Read at render time, so no sync is needed. Only bullets classified by Identify Shorts carry the field this filters on.';
-	const shortsSetting = new Setting(card)
+	const shortsSetting = new Setting(displayCard)
 		.setName('Shorts in views')
 		.setDesc(settings.noteViews ? shortsDesc : `${shortsDesc} Only applies while Views in notes is on.`);
 	menuDropdown(shortsSetting, SHORTS_FILTER_OPTIONS, settings.shortsFilter, async (value) => {
@@ -105,7 +125,7 @@ export function renderViewsPage(host: SettingsHost, containerEl: HTMLElement): v
 	// needed, and the control in each video view changes this too.
 	const removedDesc =
 		'What the video views show for videos that left a playlist: Everything, Hide removed (the default), or Only removed. The views never draw a purged entry, because it is no longer in the note. The control in each video view changes this too. Read at render time, so no sync is needed.';
-	const removedSetting = new Setting(card)
+	const removedSetting = new Setting(displayCard)
 		.setName('Removed in views')
 		.setDesc(settings.noteViews ? removedDesc : `${removedDesc} Only applies while Views in notes is on.`);
 	menuDropdown(removedSetting, REMOVED_FILTER_OPTIONS, settings.removedFilter, async (value) => {
@@ -118,7 +138,7 @@ export function renderViewsPage(host: SettingsHost, containerEl: HTMLElement): v
 	// blur or Enter rather than per keystroke, so a half-typed number never
 	// becomes the page size; the value is clamped and written back into the
 	// field either way.
-	new Setting(card)
+	new Setting(displayCard)
 		.setName('Items per page')
 		.setDesc(
 			settings.noteViews

@@ -25,7 +25,7 @@ import {
 import type { PlaylistRecord, SyncState, VideoRecord } from '../types';
 import { confirmAction } from '../ui/confirmModal';
 import { REMOVED_OVERRIDE_OPTIONS, resolveRemovedMode } from './types';
-import { authErrorMessage, group, menuDropdown, noteParagraph, pageDefinition, renderRow, type SettingsHost } from './ui';
+import { authErrorMessage, group, menuDropdown, noteParagraph, pageDefinition, pageIntro, renderRow, type SettingsHost } from './ui';
 
 const NEWEST_FIRST = (a: [string, VideoRecord], b: [string, VideoRecord]): number =>
 	(b[1].removedOn ?? '').localeCompare(a[1].removedOn ?? '') || a[1].title.localeCompare(b[1].title);
@@ -212,6 +212,10 @@ export function renderRemovedPlaylistPage(
 	const tracked = offlineTrackedIds(settings, state).has(playlistId);
 	const active = record ? removedEntries(record) : [];
 	const archived = archivedEntriesFor(plugin.purgedState, state, playlistId);
+	pageIntro(
+		containerEl,
+		'Purge a removed video to take its bullet out of the note while keeping its counts, or restore a purged entry from the archive.',
+	);
 	const card = group(containerEl, title);
 
 	if (record && tracked) {

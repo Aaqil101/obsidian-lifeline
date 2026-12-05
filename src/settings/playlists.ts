@@ -76,6 +76,7 @@ export function playlistsGroup(host: SettingsHost): SettingDefinitionGroup {
 	return {
 		type: 'group',
 		heading: 'Playlists',
+		cls: 'lifeline-settings-group',
 		items: [backupPage, watchLater, removedVideos, removedPage],
 	};
 }
