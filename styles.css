@@ -1236,38 +1236,38 @@
 .lifeline-views .lv-toolbar {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    margin: 2px 0 12px;
+    gap: 6px;
+    margin: 2px 0 10px;
     padding: 0;
 }
 .lifeline-views .lv-toolbar-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     flex-wrap: wrap;
 }
 /* The search pill and its count are one object: the input owns the shape,
    the stats sit inside its right edge. */
 .lifeline-views .lv-glass-wrap {
     position: relative;
-    flex: 1 1 300px;
-    min-width: 220px;
+    flex: 1 1 240px;
+    min-width: 180px;
 }
 .lifeline-views .lv-search {
     width: 100%;
     flex: none;
     min-height: 0;
     height: auto;
-    padding: 9px 96px 9px 38px;
+    padding: 6px 76px 6px 30px;
     border: 1px solid var(--background-modifier-border);
-    border-radius: 8px;
+    border-radius: 7px;
     background-color: var(--background-secondary);
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3e%3ccircle cx='11' cy='11' r='7'/%3e%3cpath d='m20 20-3.5-3.5'/%3e%3c/svg%3e");
     background-repeat: no-repeat;
-    background-position: 16px center;
-    background-size: 15px;
+    background-position: 12px center;
+    background-size: 13px;
     color: var(--text-normal);
-    font-size: 13px;
+    font-size: 12px;
     line-height: 1.2;
 }
 .lifeline-views .lv-search:focus {
@@ -1281,14 +1281,14 @@
 }
 .lifeline-views .lv-stats {
     position: absolute;
-    right: 6px;
+    right: 4px;
     top: 50%;
     transform: translateY(-50%);
-    padding: 3px 9px;
-    border-radius: 6px;
+    padding: 2px 6px;
+    border-radius: 5px;
     background: var(--background-modifier-hover);
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -1308,17 +1308,17 @@
     display: inline-flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     height: auto;
     min-height: 0;
     margin: 0;
-    padding: 9px 14px;
+    padding: 6px 10px;
     border: 1px solid var(--background-modifier-border);
-    border-radius: 8px;
+    border-radius: 7px;
     background: var(--background-secondary);
     color: var(--text-normal);
     font-family: inherit;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 400;
     line-height: 1.2;
     text-align: left;
@@ -1365,18 +1365,18 @@
     gap: 2px;
     min-height: 0;
     height: auto;
-    padding: 3px;
+    padding: 2px;
     border: 1px solid var(--background-modifier-border);
-    border-radius: 8px;
+    border-radius: 7px;
     background: var(--background-secondary);
 }
 .lifeline-views .lv-seg-btn {
-    padding: 5px 12px;
+    padding: 3px 9px;
     border: none;
-    border-radius: 6px;
+    border-radius: 5px;
     background: none;
     color: var(--text-muted);
-    font-size: 13px;
+    font-size: 12px;
     line-height: 1.2;
     white-space: nowrap;
     cursor: pointer;
@@ -1396,12 +1396,12 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    min-width: 34px;
-    height: 34px;
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
     padding: 0;
     border: 1px solid var(--background-modifier-border);
-    border-radius: 8px;
+    border-radius: 7px;
     background: var(--background-secondary);
     color: var(--text-muted);
     cursor: pointer;
@@ -1413,8 +1413,8 @@
 }
 .lifeline-views .lv-refresh svg {
     display: block;
-    width: 17px;
-    height: 17px;
+    width: 14px;
+    height: 14px;
     fill: currentColor;
 }
 .lifeline-views .lv-empty {
