@@ -214,14 +214,21 @@
 	border: none;
 }
 
-.lifeline-settings-page .lifeline-settings-card .setting-item {
-	align-items: flex-start;
+/* Rows are a self-contained grid rather than the native flex model, so a
+   theme or a wide control can never push the control over the description. */
+.lifeline-settings-page .lifeline-settings-card .setting-item:not(.setting-item-heading) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: start;
+	column-gap: 16px;
+	row-gap: 8px;
 	padding: 12px var(--setting-items-padding-x, 16px);
 }
 
 .lifeline-settings-page .lifeline-settings-card .setting-item-info {
+	margin-inline-end: 0;
 	min-width: 0;
-	padding-right: 16px;
+	padding-right: 0;
 }
 
 .lifeline-settings-page .lifeline-settings-card .setting-item-name {
@@ -229,33 +236,49 @@
 }
 
 .lifeline-settings-page .lifeline-settings-card .setting-item-description {
+	display: block;
 	margin-top: 2px;
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
 	line-height: var(--line-height-tight);
+	overflow: visible;
+	-webkit-line-clamp: unset;
+	-webkit-box-orient: initial;
 }
 
 .lifeline-settings-page .lifeline-settings-card .setting-item-control {
-	flex: 0 1 auto;
+	position: static;
+	flex: none;
 	min-width: 0;
+	max-width: 100%;
+	justify-content: flex-end;
+}
+
+/* Heading controls (reset, refresh, dashboard actions) keep the far right. */
+.lifeline-settings-page .lifeline-settings-card .setting-item-heading .setting-item-control {
+	flex: 1 1 auto;
 	justify-content: flex-end;
 }
 
 .lifeline-settings-page .lifeline-settings-card .setting-item-control input[type='text'],
 .lifeline-settings-page .lifeline-settings-card .setting-item-control input[type='number'],
-.lifeline-settings-page .lifeline-settings-card .setting-item-control select,
-.lifeline-settings-page .lifeline-settings-card .setting-item-control textarea {
+.lifeline-settings-page .lifeline-settings-card .setting-item-control select {
+	width: 180px;
 	min-width: 180px;
 	max-width: 100%;
 }
 
 .lifeline-settings-page .lifeline-settings-card .setting-item-control textarea {
 	width: 360px;
+	min-width: 180px;
+	max-width: 100%;
 }
 
 /* The menu button stands in for a native select in these rows. */
 .lifeline-settings-page .lifeline-settings-card .lifeline-menu-dropdown {
+	width: 180px;
 	min-width: 180px;
+	max-width: 100%;
 }
 
 .lifeline-settings-page .lifeline-settings-card .setting-item-heading {
@@ -264,14 +287,8 @@
 }
 
 @media (max-width: 640px) {
-	.lifeline-settings-page .lifeline-settings-card .setting-item {
-		flex-direction: column;
-		align-items: stretch;
-		gap: 8px;
-	}
-
-	.lifeline-settings-page .lifeline-settings-card .setting-item-info {
-		padding-right: 0;
+	.lifeline-settings-page .lifeline-settings-card .setting-item:not(.setting-item-heading) {
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.lifeline-settings-page .lifeline-settings-card .setting-item-control {
