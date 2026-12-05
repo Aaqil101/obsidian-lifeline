@@ -1371,12 +1371,12 @@
     background: var(--background-secondary);
 }
 .lifeline-views .lv-seg-btn {
-    padding: 3px 7px;
+    padding: 4px 7px;
     border: none;
     border-radius: 5px;
     background: none;
     color: var(--text-muted);
-    font-size: 11.5px;
+    font-size: 12px;
     line-height: 1.2;
     white-space: nowrap;
     cursor: pointer;
