@@ -254,12 +254,6 @@
 	justify-content: flex-end;
 }
 
-/* Heading controls (reset, refresh, dashboard actions) keep the far right. */
-.lifeline-settings-page .lifeline-settings-card .setting-item-heading .setting-item-control {
-	flex: 1 1 auto;
-	justify-content: flex-end;
-}
-
 .lifeline-settings-page .lifeline-settings-card .setting-item-control input[type='text'],
 .lifeline-settings-page .lifeline-settings-card .setting-item-control input[type='number'],
 .lifeline-settings-page .lifeline-settings-card .setting-item-control select {
@@ -282,8 +276,29 @@
 }
 
 .lifeline-settings-page .lifeline-settings-card .setting-item-heading {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: 16px;
 	padding: 12px var(--setting-items-padding-x, 16px);
 	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.lifeline-settings-page .lifeline-settings-card .setting-item-heading .setting-item-info {
+	min-width: 0;
+}
+
+.lifeline-settings-page .lifeline-settings-card .setting-item-heading .setting-item-control {
+	grid-column: 2;
+	grid-row: 1;
+	flex: none;
+	justify-content: flex-end;
+}
+
+/* A heading description rendered as a direct child spans the full card. */
+.lifeline-settings-page .lifeline-settings-card .setting-item-heading > .setting-item-description {
+	grid-column: 1 / -1;
+	grid-row: 2;
 }
 
 @media (max-width: 640px) {
