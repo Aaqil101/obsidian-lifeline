@@ -38,8 +38,6 @@ export interface SettingsHost {
 	refresh(): void;
 }
 
-export const SECURITY_URL = 'https://github.com/Aaqil101/obsidian-lifeline#security--privacy';
-
 /**
  * A settings dropdown that opens the shared joined-card menu instead of a
  * native select. The closed control is a small button; the popup follows the

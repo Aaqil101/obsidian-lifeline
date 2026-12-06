@@ -5,8 +5,9 @@
  * screen for things that are checked regularly.
  */
 import { Notice, SecretComponent, Setting, type SettingDefinitionGroup } from 'obsidian';
+import { SECURITY_URL } from '../constants';
 import { DEFAULT_SETTINGS } from './types';
-import { SECURITY_URL, authErrorMessage, group, pageDefinition, pageIntro, renderRow, type SettingsHost } from './ui';
+import { authErrorMessage, group, pageDefinition, pageIntro, renderRow, type SettingsHost } from './ui';
 
 /** Landing group: are we connected, and how to change that. */
 export function accountGroup(host: SettingsHost): SettingDefinitionGroup {
