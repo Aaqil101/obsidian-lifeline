@@ -24,6 +24,10 @@ The old files are renamed to `state.json.migrated-<timestamp>` and `state_purged
 
 The `state/` folder holds sync state only. It never holds secrets.
 
+## Sync Interval Units
+
+The automatic-sync interval is stored in minutes now. An old **Sync interval (hours)** value loads as minutes, so 1 hour becomes 60 minutes, and the old key is removed from `data.json`. An existing value keeps its cadence through the conversion; a fresh install defaults to 360 minutes (6 hours).
+
 ## Dashboard Changes
 
 - The old `dashboardNote` boolean became the **Dashboard location** setting: on becomes **Note**, off becomes **Off**.

@@ -135,7 +135,7 @@ Full documentation lives on the [wiki](https://github.com/Aaqil101/obsidian-life
 - **YouTube's system Watch Later list is not available through the API.** Pick a playlist as your substitute under **Playlists → Watch later playlist**. Lifeline writes it to `Watch Later.md`.
 - **Liked videos and Liked music use undocumented system playlist ids.** Google could refuse them without notice. Both are off by default, and a refusal costs only that list for that run.
 - **One Google account per vault.**
-- **No background scheduler.** A sync runs at startup if one is due, or when you start it.
+- **Syncs only while Obsidian is open.** Lifeline checks every minute while the app is open and syncs when the last successful one is older than **Sync interval**, or when you start a sync.
 
 ## Development
 

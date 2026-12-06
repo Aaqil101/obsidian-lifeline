@@ -31,6 +31,7 @@ export {
 	normalizeRemovedMode,
 	normalizeRemovedOverrides,
 	normalizeStoredLayouts,
+	normalizeSyncIntervalMinutes,
 	type LifelineSettings,
 	type NoteLayout,
 	type NoteLayouts,

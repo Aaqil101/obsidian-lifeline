@@ -49,7 +49,7 @@ See [Playlists](Playlists).
 
 | Row | What it does |
 | --- | --- |
-| **Sync interval (hours)** | How old the last successful sync must be before startup syncs again. Default 20. |
+| **Sync interval (minutes)** | How old the last successful sync must be before the automatic check syncs again. Checked every minute while Obsidian is open. Minimum 10 minutes. Default 360 (6 hours). |
 | **Quota soft limit** | Warning threshold in YouTube API units. Default 8000. A run over it completes with a warning. |
 | **Sync now** | Starts a sync immediately. |
 

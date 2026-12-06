@@ -1,6 +1,6 @@
 /**
  * Lifeline plugin entry point. Lifecycle only: load settings/state, wire
- * commands, ribbon, status bar, and the load-time auto-sync check. All feature
+ * commands, ribbon, status bar, and the automatic-sync poll. All feature
  * logic lives in the other modules (auth, youtubeApi, markdown, sync).
  */
 import { Notice, Plugin, TFile, normalizePath } from 'obsidian';
@@ -17,8 +17,9 @@ import { registerNoteChunkStyle } from './noteChunkStyle';
 import { readSyncLog, removeLegacySyncLog } from './syncLog';
 import { registerSupportPrompt } from './support/prompt';
 import { openSupportModal } from './support/updateModal';
-import { adoptCatalog, mergeCatalog, runSync, writeDashboardNote } from './sync';
+import { adoptCatalog, mergeCatalog, runSync, writeDashboardNote, type SyncRunOptions } from './sync';
 import { runLegacyMigration } from './migration';
+import { registerAutoSync } from './autoSync';
 import { listOwnedPlaylists, listPlaylistsByIds, listSubscriptions, QuotaTracker } from './youtubeApi';
 import { isSystemPlaylistId } from './systemPlaylists';
 import {
@@ -28,14 +29,12 @@ import {
 	normalizeRemovedMode,
 	normalizeRemovedOverrides,
 	normalizeStoredLayouts,
+	normalizeSyncIntervalMinutes,
 	type LifelineSettings,
 } from './settings';
 import { SyncError, type SyncRunResult, type SyncState } from './types';
 import { migratePurgedFlags, pruneReturnedVideos, type PurgedState } from './purgedState';
 import { StateStore } from './stateStore';
-
-/** Delay before the startup auto-sync check fires, so the vault can settle. */
-const AUTO_SYNC_DELAY_MS = 15_000;
 
 export default class LifelinePlugin extends Plugin {
 	settings!: LifelineSettings;
@@ -90,6 +89,21 @@ export default class LifelinePlugin extends Plugin {
 			loaded.dashboardMode = legacyDashboard.dashboardNote ? 'note' : 'off';
 		}
 		if (legacyDashboard) delete legacyDashboard.dashboardNote;
+		// The auto-sync interval was stored in hours. The poll works in
+		// minutes, so an existing hours value is converted once (1 hour becomes
+		// 60 minutes), and the stale key is dropped rather than waiting for a
+		// later settings change to write it out.
+		const legacyInterval = loaded as { syncIntervalHours?: unknown } | null;
+		const legacyIntervalHours = legacyInterval?.syncIntervalHours;
+		const hadLegacyIntervalHours = typeof legacyIntervalHours === 'number';
+		if (
+			hadLegacyIntervalHours &&
+			loaded &&
+			loaded.syncIntervalMinutes === undefined
+		) {
+			loaded.syncIntervalMinutes = legacyIntervalHours * 60;
+		}
+		if (legacyInterval) delete legacyInterval.syncIntervalHours;
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded);
 		// A hand-edited or retired dashboard mode falls back to Off. A valid
 		// stored value writes nothing on an ordinary load.
@@ -136,6 +150,12 @@ export default class LifelinePlugin extends Plugin {
 		const storedChunkSize = this.settings.noteChunkSize;
 		this.settings.noteChunkSize = normalizeNoteChunkSize(storedChunkSize);
 		const chunkSizeChanged = this.settings.noteChunkSize !== storedChunkSize;
+		// Automatic-sync interval: whole minutes, at least 10. A hand-edited or
+		// non-numeric value falls back to the default, so the poll never sees a
+		// value it cannot multiply. A valid stored value writes nothing.
+		const storedSyncInterval = this.settings.syncIntervalMinutes;
+		this.settings.syncIntervalMinutes = normalizeSyncIntervalMinutes(storedSyncInterval);
+		const syncIntervalChanged = this.settings.syncIntervalMinutes !== storedSyncInterval;
 		// Note-format migration marker: a missing or hand-edited value starts at
 		// 0, which lets the legacy-asset migration run once on the next launch.
 		const storedFormatVersion = this.settings.formatVersion;
@@ -154,10 +174,12 @@ export default class LifelinePlugin extends Plugin {
 			hadLegacyTables ||
 			hadStaleLayout ||
 			hadLegacyDashboardNote ||
+			hadLegacyIntervalHours ||
 			dashboardModeChanged ||
 			normalizedLayouts ||
 			removedSettingsChanged ||
 			chunkSizeChanged ||
+			syncIntervalChanged ||
 			formatVersionChanged
 		) {
 			await this.saveSettings();
@@ -262,7 +284,7 @@ export default class LifelinePlugin extends Plugin {
 		});
 		this.updateStatusBar();
 
-		this.scheduleAutoSync();
+		registerAutoSync(this);
 		registerSupportPrompt(this);
 	}
 
@@ -270,9 +292,9 @@ export default class LifelinePlugin extends Plugin {
 		this.auth.dispose();
 	}
 
-	/** Manual sync entry point (command, ribbon, settings button). */
-	syncNow(): Promise<SyncRunResult> {
-		return runSync(this);
+	/** Sync entry point (command, ribbon, settings button, and the poll). */
+	syncNow(options?: SyncRunOptions): Promise<SyncRunResult> {
+		return runSync(this, options);
 	}
 
 	/** Fetch the playlist catalog (owned, saved, and imported ids) and adopt it. */
@@ -393,23 +415,6 @@ export default class LifelinePlugin extends Plugin {
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
 		if (!this.syncing) this.notifyViewsChanged();
-	}
-
-	/**
-	 * Startup auto-sync check. IMPORTANT: this is NOT a background scheduler;
-	 * it fires once per Obsidian launch (after a short delay) and only when the
-	 * last successful sync is older than the configured interval. Nothing ever
-	 * syncs while Obsidian is closed; manual syncs (command/ribbon) fill the gap.
-	 */
-	private scheduleAutoSync(): void {
-		if (!this.auth.isConnected()) return;
-		const intervalMs = this.settings.syncIntervalHours * 60 * 60 * 1000;
-		const lastSuccess = this.state.lastSuccessAt ?? 0;
-		if (Date.now() - lastSuccess < intervalMs) return;
-		const timer = window.setTimeout(() => {
-			void this.syncNow();
-		}, AUTO_SYNC_DELAY_MS);
-		this.register(() => window.clearTimeout(timer));
 	}
 
 	/** Plugin data folder (next to data.json): holds sync-log.json, never secrets. */

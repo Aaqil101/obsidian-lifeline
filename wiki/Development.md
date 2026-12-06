@@ -16,6 +16,7 @@ Do not commit `node_modules/`, `main.js`, or other generated files. Release arti
 ## Source Layout
 
 - `src/main.ts`: plugin lifecycle, commands, ribbon, status bar, persistence, and the dashboard and note-view registrations.
+- `src/autoSync.ts`: the automatic sync loop, its one minute poll, and failure backoff.
 - `src/constants.ts`: shared repository, issue, release, sponsor, and security links.
 - `src/auth.ts`: OAuth loopback flow and keychain secrets.
 - `src/youtubeApi.ts`: quota-aware YouTube Data API client.

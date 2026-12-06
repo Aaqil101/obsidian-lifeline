@@ -363,6 +363,22 @@ export const DASHBOARD_LIMIT_ROWS: Array<{ key: keyof DashboardLimits; name: str
 	},
 ];
 
+/** Automatic-sync interval default, in minutes (6 hours). */
+export const DEFAULT_SYNC_INTERVAL_MINUTES = 360;
+
+/** Smallest accepted interval. */
+export const MIN_SYNC_INTERVAL_MINUTES = 10;
+
+/** Clamp a stored or typed interval: whole minutes, at least 10, with
+ *  anything non-numeric falling back to the default. */
+export function normalizeSyncIntervalMinutes(value: unknown): number {
+	const raw = typeof value === 'string' ? value.trim() : value;
+	if (raw == null || raw === '') return DEFAULT_SYNC_INTERVAL_MINUTES;
+	const n = typeof raw === 'number' ? raw : Number(raw);
+	if (!Number.isFinite(n)) return DEFAULT_SYNC_INTERVAL_MINUTES;
+	return Math.max(MIN_SYNC_INTERVAL_MINUTES, Math.round(n));
+}
+
 export interface LifelineSettings {
 	/** Keychain *name* of the secret holding the OAuth client ID. */
 	clientIdName: string;
@@ -485,8 +501,10 @@ export interface LifelineSettings {
 	likedVideosEnabled: boolean;
 	/** Back up YouTube Music's liked songs (system playlist LM) into Liked Music.md. */
 	likedMusicEnabled: boolean;
-	/** Load-time auto-sync threshold in hours; NOT a background scheduler. */
-	syncIntervalHours: number;
+	/** Minutes between automatic syncs while Obsidian is open. The poll runs
+	 *  every minute and syncs when the last success is older than this.
+	 *  Minimum 10 minutes. */
+	syncIntervalMinutes: number;
 	/** Soft quota cap per run (units); sync warns instead of hard-stopping. */
 	quotaSoftLimit: number;
 	/** Dashboard limits for the four live sections: feed, attention, cards, channels. */
@@ -529,7 +547,7 @@ export const DEFAULT_SETTINGS: LifelineSettings = {
 	watchLaterPlaylistId: '',
 	likedVideosEnabled: false,
 	likedMusicEnabled: false,
-	syncIntervalHours: 20,
+	syncIntervalMinutes: DEFAULT_SYNC_INTERVAL_MINUTES,
 	quotaSoftLimit: 8000,
 	dashboardLimits: { feed: DEFAULT_DASHBOARD_LIMITS.feed, attention: DEFAULT_DASHBOARD_LIMITS.attention, cards: DEFAULT_DASHBOARD_LIMITS.cards, channels: DEFAULT_DASHBOARD_LIMITS.channels },
 };

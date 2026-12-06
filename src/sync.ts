@@ -93,6 +93,19 @@ import type LifelinePlugin from './main';
 
 let inFlight: Promise<SyncRunResult> | null = null;
 
+/** True while a run owns the state. The poll uses this to defer rather than
+ *  join a run the user started, which would inherit the automatic defaults. */
+export function isSyncInFlight(): boolean {
+	return inFlight !== null;
+}
+
+/** Options for one run: the poll's all-good case stays quiet. */
+export interface SyncRunOptions {
+	/** Automatic runs skip the success Notice, since an hourly cadence would
+	 *  otherwise post one every interval. Warnings and failures still speak. */
+	quietSuccess?: boolean;
+}
+
 /** Serializes archive mutations with sync, so a reload cannot clobber a
  *  purge that has not hit disk yet. */
 let archiveLock: Promise<void> | null = null;
@@ -122,7 +135,7 @@ async function withArchiveLock<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 /** Deduplicated sync entry point used by the command, ribbon, and auto-sync. */
-export function runSync(plugin: LifelinePlugin): Promise<SyncRunResult> {
+export function runSync(plugin: LifelinePlugin, options?: SyncRunOptions): Promise<SyncRunResult> {
 	if (inFlight) return inFlight;
 	// A missing playlists file means the backup is incomplete. Writing notes
 	// from an empty state would replace it with nothing, so refuse the run
@@ -141,7 +154,7 @@ export function runSync(plugin: LifelinePlugin): Promise<SyncRunResult> {
 	}
 	const promise = (async () => {
 		await waitForArchiveOperation();
-		return doSync(plugin);
+		return doSync(plugin, options ?? {});
 	})().finally(() => {
 		inFlight = null;
 		plugin.syncing = false;
@@ -196,7 +209,7 @@ export async function adoptCatalog(plugin: LifelinePlugin, playlists: PlaylistSu
 	await plugin.saveSettings();
 }
 
-async function doSync(plugin: LifelinePlugin): Promise<SyncRunResult> {
+async function doSync(plugin: LifelinePlugin, options: SyncRunOptions): Promise<SyncRunResult> {
 	const startedAt = Date.now();
 	const now = new Date(startedAt);
 	const errors: SyncErrorRecord[] = [];
@@ -514,7 +527,9 @@ async function doSync(plugin: LifelinePlugin): Promise<SyncRunResult> {
 	await plugin.saveAll();
 
 	plugin.updateStatusBar();
-	new Notice(noticeFor(result), 8000);
+	// An all-good automatic run stays quiet so a short interval does not post a
+	// Notice every time; warnings and failures still say what happened.
+	if (result.status !== 'ok' || !options.quietSuccess) new Notice(noticeFor(result), 8000);
 	return result;
 }
 

@@ -1,7 +1,7 @@
 ## Starting a Sync
 
 - **Manual:** command palette → **Lifeline: Sync now**, the ribbon icon (tooltip: **Sync YouTube backup**), or **Sync now** under **Sync** in settings.
-- **Automatic:** on Obsidian startup, Lifeline syncs once if the last successful sync is older than **Sync interval (hours)** (default 20). This is **not a background scheduler**, so nothing syncs while Obsidian is closed.
+- **Automatic:** while Obsidian is open, Lifeline checks every minute and syncs when the last successful sync is older than **Sync interval (minutes)** (default 360, or 6 hours). A failed automatic run backs off before retrying.
 
 ## Status Bar
 
@@ -41,9 +41,13 @@ A playlist of 120 videos costs 3 units. Image downloads cost no quota.
 
 **Quota soft limit** (default 8000) is a warning threshold, not a hard stop. A run over it completes and reports a warning. Set a lower value to be warned earlier.
 
-## No Background Scheduler
+## Automatic Sync While Obsidian Is Open
 
-Lifeline runs at startup when a sync is due, or when you start one. It does not run while Obsidian is closed.
+Lifeline polls every minute while Obsidian is open and syncs when the last successful run is older than **Sync interval (minutes)** (default 360, or 6 hours). The minimum is 10 minutes.
+
+- A successful automatic run is silent. Warnings and failures post a notice.
+- After a failed automatic run, the next attempt waits 15 minutes, then 30, 60, and 120 at most. Any successful sync clears the wait.
+- Lifeline's own automatic sync stops when Obsidian closes. A standalone runner for a closed vault is tracked in issue [#43](https://github.com/Aaqil101/obsidian-lifeline/issues/43).
 
 ## Related Pages
 
