@@ -1,4 +1,4 @@
-The settings tab has five groups. Rows with a chevron open a subpage. Settings are stored in `data.json` in the plugin folder; secrets are stored separately in the system keychain.
+The settings tab has six groups. Rows with a chevron open a subpage. Settings are stored in `data.json` in the plugin folder; secrets are stored separately in the system keychain.
 
 ## Google Account
 
@@ -54,6 +54,14 @@ See [Playlists](Playlists).
 | **Sync now** | Starts a sync immediately. |
 
 See [Syncing and quota](Syncing-and-quota).
+
+## Support
+
+| Row | What it does |
+| --- | --- |
+| **Support Lifeline** | Subpage with **Sponsor on GitHub**, **Report a problem**, **Release notes**, and the running version. |
+
+Lifeline shows a one-time support prompt after an update, and nothing is fetched or sent until you select a link button.
 
 ## Related Pages
 

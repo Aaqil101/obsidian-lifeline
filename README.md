@@ -19,7 +19,8 @@
   <a href="#quick-start">Quick start</a> |
   <a href="#documentation">Documentation</a> |
   <a href="#security--privacy">Security</a> |
-  <a href="#development">Development</a>
+  <a href="#development">Development</a> |
+  <a href="#support">Support</a>
 </p>
 
 </div>
@@ -143,12 +144,23 @@ npm install
 npm run dev      # esbuild watch mode
 npm run build    # type-check and production bundle
 npm run lint     # eslint with the obsidianmd plugin rules
+npm run check    # verify manifest fundingUrl matches src/constants.ts
 npm run deploy   # build, then copy artifacts into your vault's plugin folder
 ```
 
 `npm run deploy` writes into a vault, so run it yourself when you want to test in Obsidian. The `wiki/` folder publishes to the GitHub wiki automatically when a push to `master` changes it. Source layout, release steps, and the wiki source are on [Development](https://github.com/Aaqil101/obsidian-lifeline/wiki/Development).
 
 Issues and pull requests are welcome at [github.com/Aaqil101/obsidian-lifeline/issues](https://github.com/Aaqil101/obsidian-lifeline/issues).
+
+## Support
+
+Lifeline is free and open source. If it saves you time, you can [sponsor its development on GitHub Sponsors](https://github.com/sponsors/Aaqil101). Sponsorship is optional and never unlocks anything.
+
+- [GitHub Sponsors](https://github.com/sponsors/Aaqil101)
+- [Report a problem](https://github.com/Aaqil101/obsidian-lifeline/issues)
+- [Release notes](https://github.com/Aaqil101/obsidian-lifeline/releases)
+
+Lifeline shows a one-time support prompt after an update, and a **Support** section in settings. Both are static links inside the plugin's own interface: nothing is fetched or sent, and no link opens until you select a button.
 
 ## License
 

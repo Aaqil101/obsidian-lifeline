@@ -38,6 +38,7 @@ YouTube accounts get terminated, playlists get emptied, and videos disappear wit
 ## Project
 
 - [Source repository](https://github.com/Aaqil101/obsidian-lifeline)
+- [Sponsor Lifeline](https://github.com/sponsors/Aaqil101)
 - [Releases](https://github.com/Aaqil101/obsidian-lifeline/releases)
 - [Issues](https://github.com/Aaqil101/obsidian-lifeline/issues)
 - [Obsidian community catalog](https://community.obsidian.md/plugins/lifeline)

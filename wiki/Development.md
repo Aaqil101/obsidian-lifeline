@@ -5,6 +5,7 @@ npm install
 npm run dev      # esbuild watch mode
 npm run build    # type-check and production bundle
 npm run lint     # eslint with the obsidianmd plugin rules
+npm run check    # verify manifest fundingUrl matches src/constants.ts
 npm run deploy   # build, then copy artifacts into <GITHUB_DIR>/Obsidian/Zettelkasten/.obsidian/plugins/lifeline
 ```
 
@@ -15,6 +16,7 @@ Do not commit `node_modules/`, `main.js`, or other generated files. Release arti
 ## Source Layout
 
 - `src/main.ts`: plugin lifecycle, commands, ribbon, status bar, persistence, and the dashboard and note-view registrations.
+- `src/constants.ts`: shared repository, issue, release, sponsor, and security links.
 - `src/auth.ts`: OAuth loopback flow and keychain secrets.
 - `src/youtubeApi.ts`: quota-aware YouTube Data API client.
 - `src/sync.ts`: sync orchestration, state diffing, vault writes, and image downloads.
@@ -29,7 +31,8 @@ Do not commit `node_modules/`, `main.js`, or other generated files. Release arti
 - `src/collector.ts`, `src/playlistIds.ts`, `src/webviewCompat.ts`: saved-playlist collection.
 - `src/dashboard.ts` and `src/dashboard/`: The native `Dashboard.md` note, its mode, model, renderer, block, and view.
 - `src/views/`: the native note views. `kind.ts` holds the five fences and paging bounds, `parse.ts` reads the bullets, `model.ts` turns them into sortable rows, `render.ts` draws the layouts and toolbar, and `block.ts` registers one view per fence and repaints it.
-- `src/settings/`: the settings tab. `index.ts` declares the five groups. Each group and subpage is in its own file. `types.ts` holds the settings shape, and `ui.ts` the shared builders.
+- `src/settings/`: the settings tab. `index.ts` declares the six groups. Each group and subpage is in its own file. `types.ts` holds the settings shape, and `ui.ts` the shared builders.
+- `src/support/`: the support modal and the one-time prompt after an update.
 - `src/ui/syncLogModal.ts`: the sync-log viewer.
 - `src/ui/confirmModal.ts`: the confirm dialog for destructive settings actions.
 - `src/json.ts`: type-safe JSON helpers.
@@ -48,7 +51,7 @@ If `state/runtime.json` exists but `state/playlists.json` is missing, sync pause
 ## Releases
 
 1. Bump `version` in `manifest.json` and add the matching entry to `versions.json`.
-2. Run `npm run build` and `npm run lint`.
+2. Run `npm run build`, `npm run lint`, and `npm run check`.
 3. Create a GitHub release whose tag exactly matches the manifest version, with no `v` prefix.
 4. Attach `main.js`, `manifest.json`, and `styles.css` to the release.
 
