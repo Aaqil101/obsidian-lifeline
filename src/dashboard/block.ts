@@ -8,6 +8,7 @@
  */
 import { Events, MarkdownRenderChild } from 'obsidian';
 import type LifelinePlugin from '../main';
+import { openSupportModal } from '../support/updateModal';
 import { VIEWS_CHANGED } from '../views/events';
 import { buildDashboardForPlugin } from './build';
 import {
@@ -46,6 +47,7 @@ export class DashboardBlock extends MarkdownRenderChild {
 				setMode: (panel, mode) => {
 					this.modes.set(panel, mode);
 				},
+				onSupport: () => openSupportModal(this.plugin),
 			});
 		} catch (err) {
 			console.error('Lifeline: could not render the dashboard', err);

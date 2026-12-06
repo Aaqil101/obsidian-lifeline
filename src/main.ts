@@ -15,6 +15,8 @@ import { formatTime, normalizeNoteChunkSize } from './markdown';
 import { SyncLogModal } from './ui/syncLogModal';
 import { registerNoteChunkStyle } from './noteChunkStyle';
 import { readSyncLog, removeLegacySyncLog } from './syncLog';
+import { registerSupportPrompt } from './support/prompt';
+import { openSupportModal } from './support/updateModal';
 import { adoptCatalog, mergeCatalog, runSync, writeDashboardNote } from './sync';
 import { runLegacyMigration } from './migration';
 import { listOwnedPlaylists, listPlaylistsByIds, listSubscriptions, QuotaTracker } from './youtubeApi';
@@ -224,6 +226,13 @@ export default class LifelinePlugin extends Plugin {
 			},
 		});
 		this.addCommand({
+			id: 'support',
+			name: 'Support',
+			callback: () => {
+				openSupportModal(this);
+			},
+		});
+		this.addCommand({
 			id: 'create-dashboard',
 			name: 'Create dashboard note',
 			checkCallback: (checking) => {
@@ -254,6 +263,7 @@ export default class LifelinePlugin extends Plugin {
 		this.updateStatusBar();
 
 		this.scheduleAutoSync();
+		registerSupportPrompt(this);
 	}
 
 	onunload(): void {

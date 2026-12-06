@@ -450,6 +450,10 @@ export interface LifelineSettings {
 	/** Internal: the note-format migration marker. 0 means the one-time
 	 *  legacy-asset migration has not run; 1 means it has. Not a settings row. */
 	formatVersion: number;
+	/** Internal: the last plugin version whose support prompt was recorded.
+	 *  Empty on a fresh install, which records the running version without
+	 *  showing the prompt. Not a settings row. */
+	lastSeenVersion: string;
 	/** Avatar at the end of every Channels.md bullet. Not gated on the views
 	 *  toggle: images live in the bullets, so they need no Dataview. */
 	channelAvatars: ImageMode;
@@ -512,6 +516,7 @@ export const DEFAULT_SETTINGS: LifelineSettings = {
 	removedVideoOverrides: {},
 	shortsNoticeShown: false,
 	formatVersion: 0,
+	lastSeenVersion: '',
 	channelAvatars: 'off',
 	videoThumbnails: 'off',
 	blurredThumbnailVideos: [],

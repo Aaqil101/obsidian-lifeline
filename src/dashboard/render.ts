@@ -3,7 +3,7 @@
  * DataviewJS script; the data comes from `dashboard/model.ts` and image fields
  * resolve from the vault first, then the remote URL.
  */
-import { moment, TFile, type App } from 'obsidian';
+import { moment, setIcon, TFile, type App } from 'obsidian';
 import { revealOrOpen } from './open';
 import type {
 	DashboardAttention,
@@ -22,6 +22,8 @@ export interface DashboardRenderContext {
 	app: App;
 	getMode(panel: DashboardPanel): PanelMode;
 	setMode(panel: DashboardPanel, mode: PanelMode): void;
+	/** Opens the support dialog. Both hosts pass the same plugin entry point. */
+	onSupport: () => void;
 }
 
 const NO_PLAYLISTS = 'No playlists tracked yet.';
@@ -647,6 +649,12 @@ function sectionHeader(
 	const titleRow = add(hero, 'div', 'lifeline-hero-title-row');
 	add(titleRow, 'h1', 'lifeline-hero-title', 'YouTube dashboard');
 	add(titleRow, 'span', `lifeline-badge ${badge[0] ?? ''}`, badge[1]);
+	const support = add(titleRow, 'button', 'lifeline-hero-support');
+	support.type = 'button';
+	support.setAttribute('aria-label', 'Support');
+	support.setAttribute('title', 'Support');
+	setIcon(support, 'heart');
+	support.addEventListener('click', () => ctx.onSupport());
 	const sub = add(hero, 'div', 'lifeline-hero-sub');
 	sub.textContent = [
 		lastSync,

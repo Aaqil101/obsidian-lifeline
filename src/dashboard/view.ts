@@ -5,6 +5,7 @@
  */
 import { Events, ItemView, type App, type WorkspaceLeaf } from 'obsidian';
 import type LifelinePlugin from '../main';
+import { openSupportModal } from '../support/updateModal';
 import { VIEWS_CHANGED } from '../views/events';
 import { buildDashboardForPlugin } from './build';
 import { DASHBOARD_VIEW_TYPE } from './constants';
@@ -64,6 +65,7 @@ export class DashboardView extends ItemView {
 				setMode: (panel, mode) => {
 					this.modes.set(panel, mode);
 				},
+				onSupport: () => openSupportModal(this.plugin),
 			});
 		} catch (err) {
 			console.error('Lifeline: could not render the dashboard tab', err);

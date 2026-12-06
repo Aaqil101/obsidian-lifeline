@@ -20,6 +20,7 @@ import { accountGroup } from './account';
 import { notesGroup } from './notes';
 import { imagesGroup } from './images';
 import { playlistsGroup } from './playlists';
+import { supportGroup } from './support';
 import { syncGroup } from './syncSection';
 import type { SettingsHost } from './ui';
 
@@ -50,7 +51,14 @@ export class LifelineSettingTab extends PluginSettingTab implements SettingsHost
 	 * point of the declarative API.
 	 */
 	getSettingDefinitions(): SettingDefinitionItem[] {
-		return [accountGroup(this), notesGroup(this), imagesGroup(this), playlistsGroup(this), syncGroup(this)];
+		return [
+			accountGroup(this),
+			notesGroup(this),
+			imagesGroup(this),
+			playlistsGroup(this),
+			syncGroup(this),
+			supportGroup(this),
+		];
 	}
 
 	/**

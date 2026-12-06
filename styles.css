@@ -25,6 +25,25 @@
 	padding-block-start: 0 !important;
 }
 
+/* Support modal and the Sponsor button it shares with the settings page. */
+.lifeline-support-sponsor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lifeline-support-sponsor svg {
+  width: 1em;
+  height: 1em;
+}
+.lifeline-support-version {
+  color: var(--text-muted);
+}
+.lifeline-support-actions {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: none;
+}
+
 /* Sync log modal: summary header, today's rows, and a toggle that reveals
    runs from earlier days. Status color comes from the row's
    lifeline-status-* class; errors expand in place. */
@@ -550,6 +569,37 @@
   font-weight: 700;
   line-height: 1.15;
   color: var(--text-normal);
+}
+/* Icon-only support entry, pushed to the end of the hero title row. It uses
+   the theme's border and text colors, so it reads in light and dark themes.
+   The row keeps its flex-wrap, so the button drops below the title at narrow
+   widths instead of squeezing it. */
+.lifeline-dash .lifeline-hero-support {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.lifeline-dash .lifeline-hero-support:hover {
+  border-color: var(--text-accent);
+  color: var(--text-accent);
+}
+.lifeline-dash .lifeline-hero-support:focus-visible {
+  outline: 2px solid var(--background-modifier-border-focus, var(--interactive-accent));
+  outline-offset: 2px;
+}
+.lifeline-dash .lifeline-hero-support svg {
+  width: 15px;
+  height: 15px;
 }
 .lifeline-dash .lifeline-hero-sub {
   margin-top: 2px;
