@@ -89,6 +89,12 @@ import {
 	restoreVideoFromArchive,
 } from './purgedState';
 import { resolveRemovedMode, type LifelineSettings } from './settings/types';
+import {
+	DEFAULT_LOCK_WAIT_MS,
+	releaseSyncLock,
+	waitForSyncLock,
+	type SyncLockOwner,
+} from './syncLock';
 import type LifelinePlugin from './main';
 
 let inFlight: Promise<SyncRunResult> | null = null;
@@ -104,6 +110,10 @@ export interface SyncRunOptions {
 	/** Automatic runs skip the success Notice, since an hourly cadence would
 	 *  otherwise post one every interval. Warnings and failures still speak. */
 	quietSuccess?: boolean;
+	/** Who claims `state/sync.lock`: the plugin (default) or the runner. */
+	lockOwner?: SyncLockOwner;
+	/** How long to wait for another process's live lock before giving up. */
+	lockWaitMs?: number;
 }
 
 /** Serializes archive mutations with sync, so a reload cannot clobber a
@@ -154,7 +164,39 @@ export function runSync(plugin: LifelinePlugin, options?: SyncRunOptions): Promi
 	}
 	const promise = (async () => {
 		await waitForArchiveOperation();
-		return doSync(plugin, options ?? {});
+		// One writer at a time, across processes. A live holder is waited for
+		// (the status bar says so) because its run is usually short; on timeout
+		// this run does not happen at all, so it writes no log entry and never
+		// updates lastSuccessAt.
+		const lock = await waitForSyncLock(plugin.app.vault.adapter, plugin.stateStore.folder, {
+			owner: options?.lockOwner ?? 'plugin',
+			timeoutMs: options?.lockWaitMs ?? DEFAULT_LOCK_WAIT_MS,
+			onWait: () => plugin.setSyncingIndicator(),
+		});
+		if (!lock) {
+			plugin.updateStatusBar();
+			return {
+				status: 'error',
+				startedAt: Date.now(),
+				channelsSynced: 0,
+				playlistsSynced: 0,
+				videosFound: 0,
+				quotaUnits: 0,
+				quotaSoftWarn: false,
+				errors: [
+					{
+						kind: 'io',
+						resource: 'lock',
+						message: 'Another Lifeline sync is still running. Try again once it finishes.',
+					},
+				],
+			} satisfies SyncRunResult;
+		}
+		try {
+			return await doSync(plugin, options ?? {});
+		} finally {
+			await releaseSyncLock(plugin.app.vault.adapter, plugin.stateStore.folder, lock);
+		}
 	})().finally(() => {
 		inFlight = null;
 		plugin.syncing = false;

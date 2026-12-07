@@ -20,6 +20,7 @@ import { openSupportModal } from './support/updateModal';
 import { adoptCatalog, mergeCatalog, runSync, writeDashboardNote, type SyncRunOptions } from './sync';
 import { runLegacyMigration } from './migration';
 import { registerAutoSync } from './autoSync';
+import { clearPluginSyncLock } from './syncLock';
 import { listOwnedPlaylists, listPlaylistsByIds, listSubscriptions, QuotaTracker } from './youtubeApi';
 import { isSystemPlaylistId } from './systemPlaylists';
 import {
@@ -192,6 +193,10 @@ export default class LifelinePlugin extends Plugin {
 		this.state = loadedState.state;
 		this.purgedState = loadedState.purged;
 		this.stateLoadError = loadedState.warning;
+		// A plugin claim on state/sync.lock cannot be live this early in a
+		// fresh load, so it is a leftover from a crash or a reload. Clearing it
+		// here keeps a pidless claim from blocking sync until the age cap.
+		await clearPluginSyncLock(this.app.vault.adapter, this.stateStore.folder);
 		// Earlier builds kept purged records in state.json with a flag. Move
 		// them to the archive once, and drop any archive copy that is active
 		// again, so a stale duplicate never counts twice.
