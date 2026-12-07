@@ -28,7 +28,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$SourceDir = (Join-Path (Split-Path -Parent $PSScriptRoot) 'dist'),
+    [string]$SourceDir,
     [switch]$Remove,
     [switch]$NoStart
 )
@@ -39,6 +39,29 @@ $runnerDir = Join-Path $env:APPDATA 'lifeline-sync'
 $hostExe = Join-Path $runnerDir 'lifeline-sync-host.exe'
 $user = "$env:USERDOMAIN\$env:USERNAME"
 $startupShortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'Lifeline background sync.lnk'
+
+# $PSScriptRoot is empty when the script is pasted into a console or invoked
+# through Invoke-Expression. Resolve the folder from the command path, then
+# from the current directory, and try both the repo root and scripts layouts.
+if (-not $SourceDir) {
+    $scriptDir = $PSScriptRoot
+    if (-not $scriptDir -and $MyInvocation.MyCommand.Path) {
+        $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+    }
+    if (-not $scriptDir) {
+        $scriptDir = (Get-Location).Path
+    }
+    $candidates = @(
+        (Join-Path (Split-Path -Parent $scriptDir) 'dist'),
+        (Join-Path $scriptDir 'dist')
+    )
+    $SourceDir = $candidates |
+        Where-Object { Test-Path -LiteralPath (Join-Path $_ 'lifeline-sync.exe') } |
+        Select-Object -First 1
+    if (-not $SourceDir) {
+        $SourceDir = $candidates[0]
+    }
+}
 
 function Stop-Host {
     Get-Process -Name 'lifeline-sync-host' -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -63,7 +86,7 @@ if ($Remove) {
 
 $runnerExe = Join-Path $SourceDir 'lifeline-sync.exe'
 if (-not (Test-Path -LiteralPath $runnerExe)) {
-    throw "Missing $runnerExe. Run 'npm run build:cli' first."
+    throw "Missing $runnerExe. Run 'npm run build:cli' first, or pass -SourceDir pointing at the dist folder."
 }
 $hostSource = Join-Path $SourceDir 'lifeline-sync-host.exe'
 if (-not (Test-Path -LiteralPath $hostSource)) {
