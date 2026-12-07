@@ -11,8 +11,8 @@
  * the vault. The keychain is per-machine, so a new computer means re-auth.
  */
 import * as nodeHttp from 'http';
-import { Notice, requestUrl, type RequestUrlResponse } from 'obsidian';
-import { asRecord, asString, errorMessage } from './json';
+import { Notice } from 'obsidian';
+import { buildAuthUrl, exchangeAuthorizationCode, fetchAccessToken } from './oauth';
 import { SyncError } from './types';
 import type LifelinePlugin from './main';
 
@@ -50,9 +50,6 @@ interface LoopbackResponse {
 /** Node's loopback listener, typed through the facade above. */
 const loopbackHttp = nodeHttp as unknown as LoopbackHttp;
 
-const SCOPE = 'https://www.googleapis.com/auth/youtube.readonly';
-const AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
-const TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
 const FLOW_TIMEOUT_MS = 5 * 60 * 1000;
 
 /**
@@ -60,14 +57,6 @@ const FLOW_TIMEOUT_MS = 5 * 60 * 1000;
  * SecretStorage IDs must be lowercase alphanumeric with optional dashes.
  */
 export const REFRESH_SECRET_ID = 'lifeline-refresh-token';
-
-interface TokenResponse {
-	access_token?: string;
-	expires_in?: number;
-	refresh_token?: string;
-	error?: string;
-	error_description?: string;
-}
 
 interface CachedToken {
 	accessToken: string;
@@ -155,27 +144,16 @@ export class AuthManager {
 				'Not authenticated yet. Run "Authenticate with Google" in Lifeline settings.',
 			);
 		}
-		const body = new URLSearchParams({
-			client_id: clientId,
-			client_secret: clientSecret,
-			refresh_token: refreshToken,
-			grant_type: 'refresh_token',
-		});
-		const token = await this.postToken(body, 'oauth');
-		const accessToken = token.access_token;
-		if (!accessToken) {
-			const detail = token.error_description ?? token.error ?? 'no access token returned';
-			throw new SyncError('auth', 'oauth', `Token refresh failed: ${detail}. Re-authenticate in Lifeline settings.`);
-		}
+		const token = await fetchAccessToken({ clientId, clientSecret, refreshToken });
 		// Google may rotate the refresh token on refresh; persist the new one.
-		if (token.refresh_token) {
-			this.plugin.app.secretStorage.setSecret(REFRESH_SECRET_ID, token.refresh_token);
+		if (token.refreshToken) {
+			this.plugin.app.secretStorage.setSecret(REFRESH_SECRET_ID, token.refreshToken);
 		}
 		this.cached = {
-			accessToken,
-			expiresAt: Date.now() + (token.expires_in ?? 3600) * 1000,
+			accessToken: token.accessToken,
+			expiresAt: Date.now() + token.expiresIn * 1000,
 		};
-		return accessToken;
+		return token.accessToken;
 	}
 
 	/** Close a pending authorization flow (called from onunload). */
@@ -240,7 +218,7 @@ export class AuthManager {
 				}
 				// Respond immediately; the token exchange finishes in the background.
 				respond(true);
-				void this.exchangeCode(code, redirectUri, clientId, clientSecret).then(
+				void exchangeAuthorizationCode({ clientId, clientSecret }, { code, redirectUri }).then(
 					(refreshToken) => settle(() => resolve(refreshToken)),
 					(err: unknown) =>
 						settle(() => reject(err instanceof Error ? err : new Error(String(err)))),
@@ -271,75 +249,4 @@ export class AuthManager {
 			});
 		});
 	}
-
-	private async exchangeCode(
-		code: string,
-		redirectUri: string,
-		clientId: string,
-		clientSecret: string,
-	): Promise<string> {
-		const body = new URLSearchParams({
-			code,
-			client_id: clientId,
-			client_secret: clientSecret,
-			redirect_uri: redirectUri,
-			grant_type: 'authorization_code',
-		});
-		const token = await this.postToken(body, 'oauth');
-		const refreshToken = token.refresh_token;
-		if (!refreshToken) {
-			throw new SyncError(
-				'auth',
-				'oauth',
-				'Google did not return a refresh token. Revoke access at myaccount.google.com/permissions and try again.',
-			);
-		}
-		return refreshToken;
-	}
-
-	private async postToken(params: URLSearchParams, resource: string): Promise<TokenResponse> {
-		let res: RequestUrlResponse;
-		try {
-			res = await requestUrl({
-				url: TOKEN_ENDPOINT,
-				method: 'POST',
-				headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-				body: params.toString(),
-				throw: false,
-			});
-		} catch (err) {
-			throw new SyncError('network', resource, `Network error contacting Google: ${errorMessage(err)}`);
-		}
-		const ok = res.status >= 200 && res.status < 300;
-		let json: unknown;
-		try {
-			json = JSON.parse(res.text);
-		} catch {
-			throw new SyncError('auth', resource, `Google's token endpoint returned HTTP ${res.status}.`);
-		}
-		const record = asRecord(json) ?? {};
-		const response: TokenResponse = {
-			access_token: asString(record.access_token) || undefined,
-			expires_in: typeof record.expires_in === 'number' ? record.expires_in : undefined,
-			refresh_token: asString(record.refresh_token) || undefined,
-			error: asString(record.error) || undefined,
-			error_description: asString(record.error_description) || undefined,
-		};
-		if (!ok && !response.error) {
-			throw new SyncError('auth', resource, `Google's token endpoint returned HTTP ${res.status}.`);
-		}
-		return response;
-	}
-}
-
-function buildAuthUrl(clientId: string, redirectUri: string): string {
-	const params = new URLSearchParams({
-		client_id: clientId,
-		redirect_uri: redirectUri,
-		response_type: 'code',
-		scope: SCOPE,
-		access_type: 'offline',
-		prompt: 'consent',
-	});
-	return `${AUTH_ENDPOINT}?${params.toString()}`;
 }
