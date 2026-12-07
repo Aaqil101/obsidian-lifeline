@@ -204,10 +204,10 @@ export async function buildRunnerHost(
 			return runSync(host as unknown as LifelinePlugin, options);
 		},
 		async saveSettings(): Promise<void> {
-			writeFileAtomic(
-				path.join(pluginDirAbs, 'data.json'),
-				`${JSON.stringify(settings, null, '\t')}\n`,
-			);
+			// Match Obsidian's `saveData` layout exactly: two spaces and no
+			// trailing newline. Tab indentation here made every runner write
+			// show up as a whole-file diff in a vault that tracks data.json.
+			writeFileAtomic(path.join(pluginDirAbs, 'data.json'), JSON.stringify(settings, null, 2));
 		},
 		async savePlaylists(): Promise<void> {
 			await stateStore.savePlaylists(state);
