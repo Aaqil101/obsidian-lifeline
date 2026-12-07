@@ -149,7 +149,7 @@ It runs the same sync engine while Obsidian is closed:
 - `lifeline-sync-host.exe`, an AutoHotkey v2 tray host that ticks every minute.
 - One Task Scheduler task at logon that starts the host and restarts it if it crashes.
 
-It reads the plugin's `data.json` and `state/` folder, skips whenever Obsidian is running, and skips while another sync holds `state/sync.lock`. Credentials are separate from the plugin: DPAPI-encrypted for your Windows user, never copied from Obsidian's keychain.
+It reads the plugin's `data.json` and `state/` folder, skips whenever Obsidian is running, and skips while another sync holds `state/sync.lock`. Credentials are separate from the plugin: DPAPI-encrypted for your Windows user. The plugin can export only its OAuth client ID and secret to the runner on an explicit command; the refresh token stays separate.
 
 ```powershell
 npm run build:cli
@@ -157,6 +157,8 @@ npm run build:cli
 .\dist\lifeline-sync.exe check
 powershell -ExecutionPolicy Bypass -File .\scripts\install-task.ps1
 ```
+
+If Lifeline is already configured in Obsidian, run **Export Google client for background sync** from the command palette before `login`. The export holds only the client ID and secret, encrypted with Windows DPAPI, and `login` deletes it after a successful connection.
 
 Setup, the tray menu, commands, and removal are on [Background sync on Windows](https://github.com/Aaqil101/obsidian-lifeline/wiki/Background-sync).
 

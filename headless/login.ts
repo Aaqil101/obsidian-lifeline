@@ -12,7 +12,14 @@ import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { buildAuthUrl, exchangeAuthorizationCode } from '../src/oauth';
 import { ConfigError, loadConfig, resolvePluginDir, saveConfig, type RunnerConfig } from './config';
-import { hasCredentials, readCredentials, writeCredentials } from './credentials';
+import {
+	clearClientImport,
+	hasCredentials,
+	readClientImport,
+	readCredentials,
+	writeCredentials,
+	type ImportedClient,
+} from './credentials';
 
 const FLOW_TIMEOUT_MS = 5 * 60_000;
 
@@ -171,6 +178,17 @@ export async function runLogin(options: LoginOptions = {}): Promise<void> {
 		// A missing or unreadable config is what login is for.
 	}
 
+	// The plugin's explicit export carries only the client ID and secret. Use
+	// it when present, but never let a broken export block the normal prompts.
+	let imported: ImportedClient | null = null;
+	try {
+		imported = readClientImport();
+	} catch (err) {
+		const message = err instanceof Error ? err.message : String(err);
+		console.warn(`Ignoring client-import.dat: ${message}`);
+		clearClientImport();
+	}
+
 	const vaultAnswer =
 		options.vaultPath ??
 		existing?.vaultPath ??
@@ -193,12 +211,14 @@ export async function runLogin(options: LoginOptions = {}): Promise<void> {
 	}
 
 	const clientId =
-		existing?.clientId || (await promptText('OAuth client ID (from Google Cloud): '));
+		imported?.clientId ||
+		existing?.clientId ||
+		(await promptText('OAuth client ID (from Google Cloud): '));
 	if (!clientId) throw new ConfigError('An OAuth client ID is required.');
 
 	// Reuse the stored secret only while the client id is unchanged.
-	let clientSecret = '';
-	if (existing?.clientId === clientId && hasCredentials()) {
+	let clientSecret = imported?.clientSecret ?? '';
+	if (!clientSecret && existing?.clientId === clientId && hasCredentials()) {
 		try {
 			clientSecret = readCredentials()?.clientSecret ?? '';
 		} catch {
@@ -218,11 +238,14 @@ export async function runLogin(options: LoginOptions = {}): Promise<void> {
 		skipWhenObsidianRuns: existing?.skipWhenObsidianRuns,
 	});
 
+	if (imported) console.log('Using the OAuth client exported from Obsidian.');
+
 	console.log(`\nVault: ${vaultPath}`);
 	console.log(`Plugin folder: ${resolvePluginDir({ vaultPath, clientId, pluginDir: customPluginDir ?? undefined })}\n`);
 
 	const refreshToken = await authorize(clientId, clientSecret);
 	writeCredentials({ clientSecret, refreshToken });
+	clearClientImport();
 
 	console.log('Connected. Credentials are encrypted with Windows DPAPI for this user.');
 	console.log('Next: run "lifeline-sync check", then install the logon task.');

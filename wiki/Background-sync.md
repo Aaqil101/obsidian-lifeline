@@ -28,13 +28,15 @@ The runner reads the plugin's own `data.json`, `state/` folder, `manifest.json`,
 
    This writes `dist/lifeline-sync.exe`, `dist/lifeline-sync.cjs`, `dist/sea-config.json`, and, when Ahk2Exe is found, `dist/lifeline-sync-host.exe`. If it says Ahk2Exe was not found, install the compiler or set `AHK2EXE` to its path and run it again.
 
-3. Log in once from a terminal. A console is required because the client secret is typed with echo off:
+3. Log in once from a terminal. A console is required for the consent and, when no export exists, for the secret prompt with echo off:
 
    ```powershell
    .\dist\lifeline-sync.exe login --vault "C:\path\to\your\vault"
    ```
 
    If your vault uses a renamed config folder, add `--plugin-dir "C:\path\to\config\plugins\lifeline"`.
+
+   If Lifeline is already configured, run **Export Google client for background sync** from the Obsidian command palette first. It writes a DPAPI-encrypted `client-import.dat` with only the client ID and secret. `login` uses it instead of asking, then deletes it after a successful connection. The refresh token is never exported.
 
 4. Validate the setup without touching the network:
 
@@ -65,7 +67,7 @@ The host only ticks. The runner decides whether the interval has elapsed, so the
 
 | Command | What it does |
 | --- | --- |
-| `login [--vault <path>] [--plugin-dir <path>]` | One-time OAuth, stores the client secret and refresh token with DPAPI |
+| `login [--vault <path>] [--plugin-dir <path>]` | One-time OAuth; uses an exported client file when present, and stores the client secret and refresh token with DPAPI |
 | `sync [--force]` | Runs the shared engine when due, or immediately with `--force` |
 | `status [--json\|--tray]` | Last run, due time, lock, Obsidian, credentials |
 | `check` | Vault, plugin folder, version, settings, state, credentials, lock |
@@ -80,6 +82,7 @@ Exit codes: `0` means ok, a warning, not due, or skipped. `1` means the sync fai
 | `%APPDATA%\lifeline-sync\credentials.dat` | Client secret and refresh token, encrypted with DPAPI for the current Windows user |
 | `%APPDATA%\lifeline-sync\lifeline.log` | Text log for runs while Obsidian is closed, rotated at 1 MB |
 | `%APPDATA%\lifeline-sync\runner-state.json` | Present only after a failed run: retry count and next attempt time |
+| `%APPDATA%\lifeline-sync\client-import.dat` | Temporary: client ID and secret exported from Obsidian, DPAPI-encrypted, deleted after a successful login |
 
 `config.json` holds no secrets. If you want the runner files somewhere else (a portable drive, a test folder), set `LIFELINE_SYNC_HOME` before running it.
 
@@ -95,7 +98,8 @@ The backoff lives in `%APPDATA%\lifeline-sync\runner-state.json`, because each r
 
 ## Security
 
-- Credentials are the runner's own and are encrypted with Windows DPAPI in the **CurrentUser** scope. The plugin's Obsidian keychain is never read, copied, or touched.
+- Credentials are the runner's own and are encrypted with Windows DPAPI in the **CurrentUser** scope. The plugin's Obsidian keychain is never read by the runner.
+- The plugin can export the OAuth client ID and secret to the runner with the explicit **Export Google client for background sync** command. The export is DPAPI-encrypted and contains no refresh token; `login` deletes it after success.
 - DPAPI CurrentUser needs you to be logged on, which is why the task runs at logon and not at boot.
 - The refresh token has the read-only `youtube.readonly` scope.
 - If your Google OAuth app is still in **Testing** mode, Google expires refresh tokens after 7 days. Publish the app, or run `login` again each week.

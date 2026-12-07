@@ -2,18 +2,21 @@
  * DPAPI-backed credential storage for the runner.
  *
  * `credentials.dat` holds one JSON object (`clientSecret` and `refreshToken`)
- * encrypted with Windows DPAPI in the CurrentUser scope. The ciphertext is
- * produced and consumed by PowerShell 5.1, with the plaintext passed over
- * standard input so it never appears on a command line or in a process list.
- * There is no plaintext fallback: if DPAPI is unavailable, login fails.
+ * encrypted with Windows DPAPI in the CurrentUser scope. `client-import.dat`
+ * holds a client ID and secret that the plugin exported; `login` consumes it
+ * and deletes it after its own consent succeeds.
  *
- * These credentials are the runner's own. The plugin's Obsidian keychain is
- * never read, copied, or touched.
+ * Both use the shared helper in `src/dpapi.ts`, with the plaintext passed over
+ * standard input. There is no plaintext fallback: if DPAPI is unavailable,
+ * login fails.
+ *
+ * These credentials are the runner's own. The runner never reads Obsidian's
+ * keychain; only the plugin's explicit export command does that.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { ConfigError, credentialsPath } from './config';
+import { decryptDpapi, encryptDpapi } from '../src/dpapi';
+import { ConfigError, appDir, credentialsPath } from './config';
 import { writeFileAtomic } from './atomic';
 
 export interface StoredCredentials {
@@ -21,52 +24,22 @@ export interface StoredCredentials {
 	refreshToken: string;
 }
 
-const ENCRYPT_SCRIPT = [
-	"$ErrorActionPreference = 'Stop'",
-	'$plain = [Console]::In.ReadToEnd()',
-	'$secure = ConvertTo-SecureString -String $plain -AsPlainText -Force',
-	'ConvertFrom-SecureString -SecureString $secure',
-].join('; ');
+/** The client credentials the plugin can export for the runner. */
+export interface ImportedClient {
+	clientId: string;
+	clientSecret: string;
+}
 
-const DECRYPT_SCRIPT = [
-	"$ErrorActionPreference = 'Stop'",
-	'$cipher = [Console]::In.ReadToEnd().Trim()',
-	'$secure = ConvertTo-SecureString -String $cipher',
-	'$bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)',
-	'try { [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) } finally { [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }',
-].join('; ');
+/** Must match `CLIENT_IMPORT_FILE` in `src/runnerExport.ts`. */
+export const CLIENT_IMPORT_FILE = 'client-import.dat';
 
-function powershell(script: string, input: string): string {
-	if (process.platform !== 'win32') {
-		throw new ConfigError('Credential encryption uses Windows DPAPI, so the runner needs Windows.');
-	}
-	// Windows PowerShell 5.1 chokes on the PowerShell 7 module paths inherited
-	// from an Obsidian or pwsh parent ("module could not be loaded"). Give it
-	// only its own module folders.
-	const systemRoot = process.env.SystemRoot ?? 'C:\\Windows';
-	const programFiles = process.env.ProgramFiles ?? 'C:\\Program Files';
-	const psModulePath = [
-		path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'Modules'),
-		path.join(programFiles, 'WindowsPowerShell', 'Modules'),
-	].join(';');
-	const result = spawnSync(
-		'powershell.exe',
-		['-NoProfile', '-NonInteractive', '-Command', script],
-		{
-			input,
-			encoding: 'utf8',
-			windowsHide: true,
-			env: { ...process.env, PSModulePath: psModulePath },
-		},
-	);
-	if (result.error) {
-		throw new ConfigError(`Could not start PowerShell for DPAPI: ${result.error.message}`);
-	}
-	if (result.status !== 0) {
-		const detail = (result.stderr ?? '').trim() || `exit code ${result.status}`;
-		throw new ConfigError(`DPAPI failed: ${detail}. Run "lifeline-sync login" again.`);
-	}
-	return result.stdout.trim();
+function asConfigError(err: unknown): ConfigError {
+	if (err instanceof ConfigError) return err;
+	return new ConfigError(err instanceof Error ? err.message : String(err));
+}
+
+export function clientImportPath(): string {
+	return path.join(appDir(), CLIENT_IMPORT_FILE);
 }
 
 /** Whether a credentials file exists. Does not prove it can be decrypted. */
@@ -82,7 +55,12 @@ export function hasCredentials(): boolean {
 export function readCredentials(): StoredCredentials | null {
 	const file = credentialsPath();
 	if (!existsSync(file)) return null;
-	const plain = powershell(DECRYPT_SCRIPT, readFileSync(file, 'utf8'));
+	let plain: string;
+	try {
+		plain = decryptDpapi(readFileSync(file, 'utf8'));
+	} catch (err) {
+		throw asConfigError(err);
+	}
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(plain);
@@ -104,6 +82,53 @@ export function readCredentials(): StoredCredentials | null {
 /** Encrypt and write both secrets as one DPAPI blob. */
 export function writeCredentials(credentials: StoredCredentials): void {
 	const plain = JSON.stringify(credentials);
-	const cipher = powershell(ENCRYPT_SCRIPT, plain);
+	let cipher: string;
+	try {
+		cipher = encryptDpapi(plain);
+	} catch (err) {
+		throw asConfigError(err);
+	}
 	writeFileAtomic(credentialsPath(), `${cipher}\n`);
+}
+
+/**
+ * Read the plugin's exported client credentials. Returns null when no export
+ * exists. A file that exists but cannot be decrypted or parsed is a user-fixable
+ * error, reported as ConfigError so `login` can fall back to prompts.
+ */
+export function readClientImport(): ImportedClient | null {
+	const file = clientImportPath();
+	if (!existsSync(file)) return null;
+	let plain: string;
+	try {
+		plain = decryptDpapi(readFileSync(file, 'utf8'));
+	} catch (err) {
+		throw asConfigError(err);
+	}
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(plain);
+	} catch {
+		throw new ConfigError('Could not read client-import.dat. Export it again from Obsidian.');
+	}
+	if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+		throw new ConfigError('Could not read client-import.dat. Export it again from Obsidian.');
+	}
+	const record = parsed as Record<string, unknown>;
+	const clientId = typeof record.clientId === 'string' ? record.clientId : '';
+	const clientSecret = typeof record.clientSecret === 'string' ? record.clientSecret : '';
+	if (!clientId || !clientSecret) {
+		throw new ConfigError('client-import.dat is incomplete. Export it again from Obsidian.');
+	}
+	return { clientId, clientSecret };
+}
+
+/** Remove a consumed or unusable export. Never throws. */
+export function clearClientImport(): void {
+	const file = clientImportPath();
+	try {
+		if (existsSync(file)) rmSync(file, { force: true });
+	} catch {
+		// A leftover import only means the next login can try it again.
+	}
 }
