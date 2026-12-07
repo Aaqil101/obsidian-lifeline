@@ -31,4 +31,23 @@ export default defineConfig(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	{
+		// The standalone runner is Node, not Obsidian: Node globals, its own
+		// console UI, fetch instead of requestUrl, and globalThis to install the
+		// window timers. None of the Obsidian packaging rules apply to it; it is
+		// not part of the community plugin release.
+		files: ['headless/**/*.ts'],
+		languageOptions: {
+			globals: {
+				...globals.node,
+			},
+		},
+		rules: {
+			'obsidianmd/no-global-this': 'off',
+			'obsidianmd/rule-custom-message': 'off',
+			'obsidianmd/hardcoded-config-path': 'off',
+			'obsidianmd/prefer-window-timers': 'off',
+			'no-restricted-globals': 'off',
+		},
+	},
 );

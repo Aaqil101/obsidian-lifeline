@@ -47,7 +47,7 @@ Lifeline polls every minute while Obsidian is open and syncs when the last succe
 
 - A successful automatic run is silent. Warnings and failures post a notice.
 - After a failed automatic run, the next attempt waits 15 minutes, then 30, 60, and 120 at most. Any successful sync clears the wait.
-- Lifeline's own automatic sync stops when Obsidian closes. A standalone runner for a closed vault is tracked in issue [#43](https://github.com/Aaqil101/obsidian-lifeline/issues/43).
+- Lifeline's own automatic sync stops when Obsidian closes. To sync a closed vault, see [Background sync on Windows](Background-sync).
 
 ## Related Pages
 

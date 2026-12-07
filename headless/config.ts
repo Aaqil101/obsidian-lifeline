@@ -1,0 +1,136 @@
+/**
+ * Runner configuration and paths.
+ *
+ * Everything non-secret lives in `%APPDATA%\lifeline-sync\config.json`:
+ * which vault to sync, which OAuth client to use, and where the text log goes.
+ * Secrets live in `credentials.dat` next to it, never here.
+ */
+import { appendFileSync, existsSync, readFileSync, statSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { writeFileAtomic } from './atomic';
+
+export const APP_DIR_NAME = 'lifeline-sync';
+export const CONFIG_FILE = 'config.json';
+export const CREDENTIALS_FILE = 'credentials.dat';
+export const LOG_FILE = 'lifeline.log';
+
+/** A configuration problem the user can fix, reported without a stack trace. */
+export class ConfigError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = 'ConfigError';
+	}
+}
+
+export interface RunnerConfig {
+	/** Absolute path to the vault root. */
+	vaultPath: string;
+	/** Absolute path to the Lifeline plugin folder. Derived when absent. */
+	pluginDir?: string;
+	/** OAuth client id. Not a secret. */
+	clientId: string;
+	/** Optional absolute path for the text log. */
+	logPath?: string;
+	/** Skip a run while Obsidian.exe is running. Defaults to true. */
+	skipWhenObsidianRuns?: boolean;
+}
+
+export function appDir(): string {
+	// LIFELINE_SYNC_HOME keeps tests and portable installs out of the real
+	// %APPDATA% folder. A user who sets it owns the whole folder.
+	const override = process.env.LIFELINE_SYNC_HOME;
+	if (override) return path.resolve(override);
+	const roaming = process.env.APPDATA ?? path.join(os.homedir(), 'AppData', 'Roaming');
+	return path.join(roaming, APP_DIR_NAME);
+}
+
+export function configPath(): string {
+	return path.join(appDir(), CONFIG_FILE);
+}
+
+export function credentialsPath(): string {
+	return path.join(appDir(), CREDENTIALS_FILE);
+}
+
+export function defaultLogPath(): string {
+	return path.join(appDir(), LOG_FILE);
+}
+
+/** The plugin folder inside the configured vault. */
+export function resolvePluginDir(config: RunnerConfig): string {
+	if (config.pluginDir) return path.resolve(config.pluginDir);
+	return path.join(config.vaultPath, '.obsidian', 'plugins', 'lifeline');
+}
+
+/** Text log for runs that happen while Obsidian is closed. */
+export function resolveLogPath(config: RunnerConfig): string {
+	return config.logPath ? path.resolve(config.logPath) : defaultLogPath();
+}
+
+function asString(value: unknown): string {
+	return typeof value === 'string' ? value.trim() : '';
+}
+
+/** Read and validate `config.json`. Throws ConfigError with next steps. */
+export function loadConfig(): RunnerConfig {
+	const file = configPath();
+	if (!existsSync(file)) {
+		throw new ConfigError(
+			`No runner configuration at ${file}. Run "lifeline-sync login" first, or pass --vault to create one.`,
+		);
+	}
+	let raw: unknown;
+	try {
+		raw = JSON.parse(readFileSync(file, 'utf8'));
+	} catch {
+		throw new ConfigError(`Could not read ${file}. Fix or delete it, then run "lifeline-sync login".`);
+	}
+	if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+		throw new ConfigError(`${file} is not a JSON object. Run "lifeline-sync login" to rewrite it.`);
+	}
+	const record = raw as Record<string, unknown>;
+	const vaultPath = asString(record.vaultPath);
+	const clientId = asString(record.clientId);
+	if (!vaultPath) {
+		throw new ConfigError(`${file} has no vaultPath. Run "lifeline-sync login" to set it.`);
+	}
+	if (!clientId) {
+		throw new ConfigError(`${file} has no clientId. Run "lifeline-sync login" to set it.`);
+	}
+	const config: RunnerConfig = { vaultPath: path.resolve(vaultPath), clientId };
+	const pluginDir = asString(record.pluginDir);
+	if (pluginDir) config.pluginDir = path.resolve(pluginDir);
+	const logPath = asString(record.logPath);
+	if (logPath) config.logPath = path.resolve(logPath);
+	if (record.skipWhenObsidianRuns === false) config.skipWhenObsidianRuns = false;
+	return config;
+}
+
+export function saveConfig(config: RunnerConfig): void {
+	const payload: RunnerConfig = {
+		vaultPath: path.resolve(config.vaultPath),
+		clientId: config.clientId,
+	};
+	if (config.pluginDir) payload.pluginDir = path.resolve(config.pluginDir);
+	if (config.logPath) payload.logPath = path.resolve(config.logPath);
+	if (config.skipWhenObsidianRuns === false) payload.skipWhenObsidianRuns = false;
+	writeFileAtomic(configPath(), `${JSON.stringify(payload, null, '\t')}\n`);
+}
+
+/** Rotated at 1 MB: one previous file is kept, the rest is dropped. */
+const LOG_ROTATE_BYTES = 1_000_000;
+
+/** Append one timestamped line, rotating first. Never throws. */
+export function appendLog(target: string, message: string): void {
+	const line = `[${new Date().toISOString()}] ${message}\n`;
+	try {
+		if (existsSync(target) && statSync(target).size > LOG_ROTATE_BYTES) {
+			writeFileAtomic(`${target}.1`, readFileSync(target, 'utf8'));
+			writeFileAtomic(target, '');
+		}
+		appendFileSync(target, line, 'utf8');
+	} catch {
+		// Logging must never be the reason a sync fails.
+	}
+}

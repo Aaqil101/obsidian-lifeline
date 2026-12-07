@@ -1,0 +1,321 @@
+/**
+ * The standalone runner's command line.
+ *
+ *   login    one-time OAuth + DPAPI setup, terminal only
+ *   sync     run the shared engine when due (or --force)
+ *   status   read-only report, --json or --tray
+ *   check    validate the vault, plugin folder, version, credentials, state
+ *
+ * Exit codes: 0 ok or skipped, 1 sync failed, 2 configuration or check failed.
+ * Task Scheduler restarts on 1 and 2.
+ */
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import type { DataAdapter } from 'obsidian';
+import { StateStore } from '../src/stateStore';
+import type { SyncRunResult } from '../src/types';
+import { appendLog, ConfigError, loadConfig, resolveLogPath, resolvePluginDir, type RunnerConfig } from './config';
+import { readCredentials } from './credentials';
+import {
+	buildRunnerHost,
+	loadRunnerSettings,
+	readLastSuccessAt,
+	readPluginManifest,
+	toVaultRelative,
+} from './host';
+import { runLogin } from './login';
+import { setNoticeSink } from './obsidianShim';
+import { isObsidianRunning } from './process';
+import { collectStatus, formatStatus, formatTray, statusJson } from './status';
+import { FsVault } from './fsVault';
+import { clearFailures, readRunnerState, recordFailure } from './runnerState';
+
+declare const __LIFELINE_VERSION__: string;
+
+const VERSION = __LIFELINE_VERSION__;
+
+interface Args {
+	command: string;
+	vault?: string;
+	pluginDir?: string;
+	force: boolean;
+	json: boolean;
+	tray: boolean;
+	help: boolean;
+}
+
+function usage(): void {
+	console.log(`Lifeline background sync ${VERSION}
+
+Usage:
+  lifeline-sync login [--vault <path>] [--plugin-dir <path>]
+                                         Connect Google once (terminal only)
+  lifeline-sync sync [--force]           Sync now if due
+  lifeline-sync status [--json|--tray]   Show last run, due time, lock
+  lifeline-sync check                    Validate setup without the network
+
+Use --plugin-dir when the vault's config folder is not ".obsidian".
+
+The runner uses the plugin's data.json and state folder. It skips while
+Obsidian is running, because the plugin's own poll owns the vault then.`);
+}
+
+function parseArgs(argv: string[]): Args {
+	const [command = '', ...rest] = argv;
+	let vault: string | undefined;
+	let pluginDir: string | undefined;
+	let force = false;
+	let json = false;
+	let tray = false;
+	let help = false;
+	for (let index = 0; index < rest.length; index += 1) {
+		const arg = rest[index] ?? '';
+		if (arg === '--force') force = true;
+		else if (arg === '--json') json = true;
+		else if (arg === '--tray') tray = true;
+		else if (arg === '--vault') {
+			vault = rest[index + 1];
+			index += 1;
+		} else if (arg.startsWith('--vault=')) {
+			vault = arg.slice('--vault='.length);
+		} else if (arg === '--plugin-dir') {
+			pluginDir = rest[index + 1];
+			index += 1;
+		} else if (arg.startsWith('--plugin-dir=')) {
+			pluginDir = arg.slice('--plugin-dir='.length);
+		} else if (arg === '--help' || arg === '-h') {
+			help = true;
+		} else {
+			throw new ConfigError(`Unknown option: ${arg}`);
+		}
+	}
+	return { command, vault, pluginDir, force, json, tray, help };
+}
+
+function errorText(err: unknown): string {
+	return err instanceof Error ? err.message : String(err);
+}
+
+async function runStatus(config: RunnerConfig, args: Args): Promise<number> {
+	const status = await collectStatus(config, VERSION);
+	if (args.json) console.log(statusJson(status));
+	else if (args.tray) console.log(formatTray(status));
+	else console.log(formatStatus(status).join('\n'));
+	return 0;
+}
+
+interface CheckLine {
+	ok: boolean;
+	text: string;
+}
+
+async function runCheck(config: RunnerConfig): Promise<number> {
+	const lines: CheckLine[] = [];
+	const add = (ok: boolean, text: string): void => {
+		lines.push({ ok, text });
+	};
+
+	const vault = new FsVault(config.vaultPath);
+	let vaultOk = false;
+	try {
+		if (!existsSync(config.vaultPath)) throw new Error('path does not exist');
+		vaultOk = true;
+		add(true, `vault: ${config.vaultPath}`);
+	} catch (err) {
+		add(false, `vault: ${errorText(err)} (${config.vaultPath})`);
+	}
+
+	const pluginDir = resolvePluginDir(config);
+	let relativePluginDir = '';
+	if (vaultOk) {
+		try {
+			const manifest = readPluginManifest(pluginDir);
+			relativePluginDir = toVaultRelative(vault, pluginDir);
+			add(true, `plugin: ${pluginDir}`);
+			if (manifest.version === VERSION) {
+				add(true, `version: ${VERSION}`);
+			} else {
+				add(false, `version: runner ${VERSION}, plugin ${manifest.version}. Run "npm run build:cli".`);
+			}
+		} catch (err) {
+			add(false, `plugin: ${errorText(err)}`);
+		}
+	}
+
+	if (vaultOk && relativePluginDir) {
+		try {
+			const settings = loadRunnerSettings(pluginDir);
+			const missing: string[] = [];
+			if (!settings.outputFolder) missing.push('Output folder');
+			if (!settings.journalFolder) missing.push('Journal folder');
+			if (missing.length === 0) {
+				add(true, `settings: ${settings.outputFolder}, journal ${settings.journalFolder}`);
+			} else {
+				add(false, `settings: set ${missing.join(' and ')} in Obsidian first`);
+			}
+			add(true, `interval: ${settings.syncIntervalMinutes} minutes`);
+		} catch (err) {
+			add(false, `settings: ${errorText(err)}`);
+		}
+
+		try {
+			const stateStore = new StateStore(
+				vault.adapter as unknown as DataAdapter,
+				relativePluginDir,
+			);
+			const loaded = await stateStore.load();
+			if (loaded.warning) add(false, `state: ${loaded.warning}`);
+			else add(true, 'state: loaded');
+		} catch (err) {
+			add(false, `state: ${errorText(err)}`);
+		}
+	}
+
+	try {
+		const credentials = readCredentials();
+		if (credentials) add(true, 'credentials: readable');
+		else add(false, 'credentials: missing. Run "lifeline-sync login".');
+	} catch (err) {
+		add(false, `credentials: ${errorText(err)}`);
+	}
+
+	try {
+		const status = await collectStatus(config, VERSION);
+		add(
+			true,
+			status.lock
+				? `lock: held by ${status.lock.owner} (pid ${status.lock.pid})`
+				: 'lock: free',
+		);
+		add(true, `obsidian: ${status.obsidianRunning ? 'running' : 'not running'}`);
+	} catch {
+		// collectStatus repeated work already reported above; the lock line is
+		// informational and its failure must not change the result.
+	}
+
+	for (const line of lines) {
+		console.log(`${line.ok ? 'ok  ' : 'FAIL'}  ${line.text}`);
+	}
+	const failed = lines.some((line) => !line.ok);
+	console.log('');
+	console.log(failed ? 'Check failed.' : 'Check passed.');
+	return failed ? 2 : 0;
+}
+
+function summarize(result: SyncRunResult): string {
+	const base =
+		`${result.status.toUpperCase()}: ${result.channelsSynced} channels, ` +
+		`${result.playlistsSynced} playlists, ${result.videosFound} videos, ` +
+		`${result.quotaUnits} quota units`;
+	if (result.errors.length === 0) return base;
+	const first = result.errors[0];
+	const detail = first ? `${first.kind}/${first.resource}: ${first.message}` : 'unknown error';
+	return `${base}. ${result.errors.length} error(s), first: ${detail}`;
+}
+
+async function runSyncCommand(
+	config: RunnerConfig,
+	args: Args,
+	logTarget: string,
+): Promise<number> {
+	if (config.skipWhenObsidianRuns !== false && isObsidianRunning()) {
+		console.log('Obsidian is running; its own poll owns syncing. Skipping.');
+		return 0;
+	}
+	const runnerState = readRunnerState();
+	if (!args.force && runnerState.nextAttemptAt > Date.now()) {
+		console.log(
+			`Backing off until ${new Date(runnerState.nextAttemptAt).toLocaleString()} ` +
+				`after ${runnerState.failures} failed run(s).`,
+		);
+		return 0;
+	}
+	// The due check reads only data.json and runtime.json. Loading the full
+	// archive every minute would defeat the point of the interval.
+	const pluginDir = resolvePluginDir(config);
+	const settings = loadRunnerSettings(pluginDir);
+	const dueAt = (readLastSuccessAt(pluginDir) ?? 0) + settings.syncIntervalMinutes * 60_000;
+	if (!args.force && Date.now() < dueAt) {
+		console.log(`Not due until ${new Date(dueAt).toLocaleString()}.`);
+		return 0;
+	}
+	const host = await buildRunnerHost(config, VERSION);
+	if (host.stateLoadError) {
+		console.error(host.stateLoadError);
+		appendLog(logTarget, `error: ${host.stateLoadError}`);
+		return 2;
+	}
+	const result = await host.syncNow({
+		quietSuccess: true,
+		lockOwner: 'runner',
+		lockWaitMs: 10_000,
+	});
+	const summary = summarize(result);
+	console.log(summary);
+	appendLog(logTarget, summary);
+	if (result.errors.length > 0) {
+		for (const error of result.errors) {
+			appendLog(logTarget, `  ${error.kind}/${error.resource}: ${error.message}`);
+		}
+	}
+	if (result.status === 'error') {
+		const next = recordFailure(runnerState);
+		appendLog(
+			logTarget,
+			`backoff: next attempt at ${new Date(next.nextAttemptAt).toLocaleString()} ` +
+				`after ${next.failures} failure(s)`,
+		);
+		return 1;
+	}
+	clearFailures();
+	return 0;
+}
+
+async function main(argv: string[]): Promise<number> {
+	let args: Args;
+	try {
+		args = parseArgs(argv);
+	} catch (err) {
+		console.error(`Lifeline: ${errorText(err)}`);
+		usage();
+		return 2;
+	}
+	if (!args.command || args.help || args.command === 'help' || args.command === '--help' || args.command === '-h') {
+		usage();
+		return args.command ? 0 : 2;
+	}
+	if (args.command === 'login') {
+		await runLogin({ vaultPath: args.vault, pluginDir: args.pluginDir });
+		return 0;
+	}
+
+	let config = loadConfig();
+	if (args.vault) config = { ...config, vaultPath: path.resolve(args.vault) };
+	if (args.pluginDir) config = { ...config, pluginDir: path.resolve(args.pluginDir) };
+	const logTarget = resolveLogPath(config);
+	setNoticeSink((message) => appendLog(logTarget, `notice: ${message}`));
+
+	switch (args.command) {
+		case 'status':
+			return await runStatus(config, args);
+		case 'check':
+			return await runCheck(config);
+		case 'sync':
+			return await runSyncCommand(config, args, logTarget);
+		default:
+			throw new ConfigError(`Unknown command: ${args.command}`);
+	}
+}
+
+main(process.argv.slice(2))
+	.then((code) => {
+		process.exitCode = code;
+	})
+	.catch((err: unknown) => {
+		if (err instanceof ConfigError) {
+			console.error(`Lifeline: ${err.message}`);
+		} else {
+			console.error('Lifeline:', err instanceof Error ? (err.stack ?? err.message) : String(err));
+		}
+		process.exitCode = 2;
+	});

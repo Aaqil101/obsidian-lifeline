@@ -1,6 +1,8 @@
 <div align="center">
 
-<h1>🛟 Lifeline</h1>
+<img src="assets/lifeline.png" alt="Lifeline icon" width="160">
+
+<h1>Lifeline</h1>
 
 <p><strong>Your YouTube library, backed up as plain Markdown.</strong></p>
 
@@ -135,7 +137,30 @@ Full documentation lives on the [wiki](https://github.com/Aaqil101/obsidian-life
 - **YouTube's system Watch Later list is not available through the API.** Pick a playlist as your substitute under **Playlists → Watch later playlist**. Lifeline writes it to `Watch Later.md`.
 - **Liked videos and Liked music use undocumented system playlist ids.** Google could refuse them without notice. Both are off by default, and a refusal costs only that list for that run.
 - **One Google account per vault.**
-- **Syncs only while Obsidian is open.** Lifeline checks every minute while the app is open and syncs when the last successful one is older than **Sync interval**, or when you start a sync.
+- **Syncs only while Obsidian is open.** Lifeline checks every minute while the app is open and syncs when the last successful one is older than **Sync interval**, or when you start a sync. An optional Windows runner can sync a closed vault; see [Background sync on Windows](https://github.com/Aaqil101/obsidian-lifeline/wiki/Background-sync).
+
+## Background sync on Windows (optional)
+
+The runner is a personal tool built from this repository. It is not part of the community plugin release, and the plugin never installs, launches, or updates it.
+
+It runs the same sync engine while Obsidian is closed:
+
+- `lifeline-sync.exe`, a single executable built with Node 26.
+- `lifeline-sync-host.exe`, an AutoHotkey v2 tray host that ticks every minute.
+- One Task Scheduler task at logon that starts the host and restarts it if it crashes.
+
+It reads the plugin's `data.json` and `state/` folder, skips whenever Obsidian is running, and skips while another sync holds `state/sync.lock`. Credentials are separate from the plugin: DPAPI-encrypted for your Windows user, never copied from Obsidian's keychain.
+
+```powershell
+npm run build:cli
+.\dist\lifeline-sync.exe login --vault "C:\path\to\your\vault"
+.\dist\lifeline-sync.exe check
+powershell -ExecutionPolicy Bypass -File .\scripts\install-task.ps1
+```
+
+Setup, the tray menu, commands, and removal are on [Background sync on Windows](https://github.com/Aaqil101/obsidian-lifeline/wiki/Background-sync).
+
+The Lifeline icon combines the red YouTube shape with "Life line reading" by Arijit Adak, from [Noun Project](https://thenounproject.com/browse/icons/term/life-line-reading/) (CC BY 3.0); see [CREDITS.md](CREDITS.md). Lifeline is not affiliated with YouTube or Google.
 
 ## Development
 
@@ -145,6 +170,7 @@ npm run dev      # esbuild watch mode
 npm run build    # type-check and production bundle
 npm run lint     # eslint with the obsidianmd plugin rules
 npm run check    # verify manifest fundingUrl matches src/constants.ts
+npm run build:cli  # build the optional Windows background runner
 npm run deploy   # build, then copy artifacts into your vault's plugin folder
 ```
 

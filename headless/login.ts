@@ -1,0 +1,229 @@
+/**
+ * One-time OAuth login for the runner, run from a terminal.
+ *
+ * A GUI process has no stdin for the client secret, so login deliberately
+ * stays a console command: loopback listener, browser consent, secret typed
+ * with echo off, then DPAPI storage. The plugin's keychain is never read.
+ */
+import { spawn } from 'node:child_process';
+import { createServer, type Server } from 'node:http';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { createInterface } from 'node:readline/promises';
+import { buildAuthUrl, exchangeAuthorizationCode } from '../src/oauth';
+import { ConfigError, loadConfig, resolvePluginDir, saveConfig, type RunnerConfig } from './config';
+import { hasCredentials, readCredentials, writeCredentials } from './credentials';
+
+const FLOW_TIMEOUT_MS = 5 * 60_000;
+
+async function promptText(question: string): Promise<string> {
+	const rl = createInterface({ input: process.stdin, output: process.stdout });
+	try {
+		return (await rl.question(question)).trim();
+	} finally {
+		rl.close();
+	}
+}
+
+/** Console prompt that prints stars instead of the typed secret. */
+function promptHidden(question: string): Promise<string> {
+	const stdin = process.stdin;
+	if (!stdin.isTTY) return promptText(question);
+	return new Promise((resolve, reject) => {
+		process.stdout.write(question);
+		stdin.setRawMode(true);
+		stdin.resume();
+		stdin.setEncoding('utf8');
+		let value = '';
+		const cleanup = (): void => {
+			stdin.setRawMode(false);
+			stdin.pause();
+			stdin.off('data', onData);
+		};
+		const onData = (chunk: string): void => {
+			for (const ch of chunk) {
+				if (ch === '\r' || ch === '\n') {
+					cleanup();
+					process.stdout.write('\n');
+					resolve(value);
+					return;
+				}
+				if (ch === '\u0003') {
+					cleanup();
+					process.stdout.write('\n');
+					reject(new Error('Cancelled.'));
+					return;
+				}
+				if (ch === '\u007f' || ch === '\b') {
+					if (value) {
+						value = value.slice(0, -1);
+						process.stdout.write('\b \b');
+					}
+					continue;
+				}
+				value += ch;
+				process.stdout.write('*');
+			}
+		};
+		stdin.on('data', onData);
+	});
+}
+
+function openBrowser(url: string): void {
+	try {
+		// explorer.exe hands the URL to the default browser without going
+		// through cmd.exe, whose `&` handling would truncate the query string.
+		spawn('explorer.exe', [url], {
+			detached: true,
+			stdio: 'ignore',
+			windowsHide: true,
+		}).unref();
+	} catch {
+		// The URL is printed as well, so opening the browser is a convenience.
+	}
+}
+
+/** Loopback consent: resolve with the refresh token Google returns. */
+function authorize(clientId: string, clientSecret: string): Promise<string> {
+	return new Promise((resolve, reject) => {
+		let settled = false;
+		let redirectUri = '';
+		let timer: NodeJS.Timeout | null = null;
+		let server: Server | null = null;
+		const finish = (fn: () => void): void => {
+			if (settled) return;
+			settled = true;
+			if (timer) clearTimeout(timer);
+			if (server) {
+				server.close();
+				server = null;
+			}
+			fn();
+		};
+
+		server = createServer((req, res) => {
+			const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+			if (url.pathname !== '/callback') {
+				res.writeHead(404);
+				res.end('Not found');
+				return;
+			}
+			const error = url.searchParams.get('error');
+			const code = url.searchParams.get('code');
+			const ok = !error && !!code;
+			res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+			res.end(
+				ok
+					? '<h2>Lifeline is connected</h2><p>You can close this tab and return to the terminal.</p>'
+					: '<h2>Authorization failed</h2><p>You can close this tab and try again.</p>',
+			);
+			if (!ok || !code) {
+				finish(() =>
+					reject(
+						new ConfigError(
+							error ? `Google denied the request: ${error}` : 'No authorization code returned.',
+						),
+					),
+				);
+				return;
+			}
+			exchangeAuthorizationCode({ clientId, clientSecret }, { code, redirectUri }).then(
+				(refreshToken) => finish(() => resolve(refreshToken)),
+				(err: unknown) => finish(() => reject(err instanceof Error ? err : new Error(String(err)))),
+			);
+		});
+
+		server.on('error', (err: Error) => {
+			finish(() => reject(new ConfigError(`Could not start the local redirect server: ${err.message}`)));
+		});
+
+		server.listen(0, '127.0.0.1', () => {
+			const address = server?.address();
+			if (!address || typeof address === 'string') {
+				finish(() => reject(new ConfigError('Could not determine the local redirect port.')));
+				return;
+			}
+			redirectUri = `http://127.0.0.1:${address.port}/callback`;
+			const authUrl = buildAuthUrl(clientId, redirectUri);
+			console.log('Opening your browser. If it does not open, visit:\n');
+			console.log(`  ${authUrl}\n`);
+			openBrowser(authUrl);
+			timer = setTimeout(
+				() => finish(() => reject(new ConfigError('Authorization timed out after 5 minutes.'))),
+				FLOW_TIMEOUT_MS,
+			);
+		});
+	});
+}
+
+export interface LoginOptions {
+	/** Vault path from `--vault`; otherwise the stored one or a prompt. */
+	vaultPath?: string;
+	/** Plugin folder from `--plugin-dir` when the vault uses a custom config dir. */
+	pluginDir?: string;
+}
+
+export async function runLogin(options: LoginOptions = {}): Promise<void> {
+	let existing: RunnerConfig | null = null;
+	try {
+		existing = loadConfig();
+	} catch {
+		// A missing or unreadable config is what login is for.
+	}
+
+	const vaultAnswer =
+		options.vaultPath ??
+		existing?.vaultPath ??
+		(await promptText('Vault path (the folder containing .obsidian): '));
+	const vaultPath = path.resolve(vaultAnswer.trim() || '.');
+	if (!existsSync(vaultPath)) {
+		throw new ConfigError(`Vault not found: ${vaultPath}`);
+	}
+	const pluginDir = options.pluginDir ?? existing?.pluginDir;
+	const customPluginDir = pluginDir ? path.resolve(pluginDir) : null;
+	if (customPluginDir) {
+		if (!existsSync(path.join(customPluginDir, 'manifest.json'))) {
+			throw new ConfigError(`No manifest.json in ${customPluginDir}. Is the plugin installed there?`);
+		}
+	} else if (!existsSync(path.join(vaultPath, '.obsidian'))) {
+		throw new ConfigError(
+			`${vaultPath} does not look like an Obsidian vault (no .obsidian folder). ` +
+				'If you renamed the config folder, pass --plugin-dir pointing at its plugins/lifeline folder.',
+		);
+	}
+
+	const clientId =
+		existing?.clientId || (await promptText('OAuth client ID (from Google Cloud): '));
+	if (!clientId) throw new ConfigError('An OAuth client ID is required.');
+
+	// Reuse the stored secret only while the client id is unchanged.
+	let clientSecret = '';
+	if (existing?.clientId === clientId && hasCredentials()) {
+		try {
+			clientSecret = readCredentials()?.clientSecret ?? '';
+		} catch {
+			// A corrupt store is replaced by the prompt below.
+		}
+	}
+	if (!clientSecret) {
+		clientSecret = await promptHidden('OAuth client secret (input hidden): ');
+	}
+	if (!clientSecret) throw new ConfigError('An OAuth client secret is required.');
+
+	saveConfig({
+		vaultPath,
+		clientId,
+		pluginDir: customPluginDir ?? undefined,
+		logPath: existing?.logPath,
+		skipWhenObsidianRuns: existing?.skipWhenObsidianRuns,
+	});
+
+	console.log(`\nVault: ${vaultPath}`);
+	console.log(`Plugin folder: ${resolvePluginDir({ vaultPath, clientId, pluginDir: customPluginDir ?? undefined })}\n`);
+
+	const refreshToken = await authorize(clientId, clientSecret);
+	writeCredentials({ clientSecret, refreshToken });
+
+	console.log('Connected. Credentials are encrypted with Windows DPAPI for this user.');
+	console.log('Next: run "lifeline-sync check", then install the logon task.');
+}

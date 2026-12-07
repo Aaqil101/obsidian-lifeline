@@ -15,6 +15,9 @@ main.js
 # Exclude sourcemaps
 *.map
 
+# Standalone runner build output
+dist/
+
 # obsidian
 data.json
 

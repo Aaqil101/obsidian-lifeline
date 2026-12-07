@@ -18,6 +18,7 @@
 ### Reference
 
 - [Syncing and quota](Syncing-and-quota)
+- [Background sync on Windows](Background-sync)
 - [Security and privacy](Security-and-privacy)
 - [Troubleshooting](Troubleshooting)
 - [Upgrading](Upgrading)
