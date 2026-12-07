@@ -4,7 +4,8 @@
  *   1. esbuild bundles `headless/main.ts` to CommonJS, aliasing `obsidian` to
  *      the shim so the shared engine runs on plain Node.
  *   2. `node --build-sea` packs that bundle into one exe with the runtime.
- *   3. Ahk2Exe, when installed, compiles the tray host next to it.
+ *   3. rcedit sets the console exe icon and version info when available.
+ *   4. Ahk2Exe, when installed, compiles the tray host next to it.
  *
  * The exe embeds the plugin version; `check` and `sync` refuse to run when the
  * vault's manifest.json disagrees, so an old runner never writes against newer
@@ -15,6 +16,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import path from 'node:path';
 import process from 'node:process';
 import esbuild from 'esbuild';
+import { rcedit } from 'rcedit';
 
 const root = path.resolve(import.meta.dirname, '..');
 const dist = path.join(root, 'dist');
@@ -31,6 +33,8 @@ if (nodeMajor < 26) {
 mkdirSync(dist, { recursive: true });
 const bundle = path.join(dist, 'lifeline-sync.cjs');
 const exe = path.join(dist, 'lifeline-sync.exe');
+const hostIcon = path.join(root, 'assets', 'lifeline.ico');
+const runnerIcon = path.join(root, 'assets', 'lifeline-sync.ico');
 
 await esbuild.build({
 	entryPoints: [path.join(root, 'headless', 'main.ts')],
@@ -59,6 +63,43 @@ const seaConfigPath = path.join(dist, 'sea-config.json');
 writeFileSync(seaConfigPath, `${JSON.stringify(seaConfig, null, 2)}\n`);
 execFileSync(process.execPath, ['--build-sea', seaConfigPath], { stdio: 'inherit' });
 
+// rcedit edits the final PE resources. The embedded SEA blob is left intact,
+// but keep this non-fatal so a non-Windows build without Wine still produces
+// a working exe with the default Node icon.
+async function applyIconAndVersion(target, iconFile) {
+	const options = {
+		icon: iconFile,
+		'file-version': version,
+		'product-version': version,
+		'version-string': {
+			ProductName: 'Lifeline Sync',
+			FileDescription: 'Lifeline background sync runner',
+			CompanyName: 'Aaqil101',
+			LegalCopyright: 'Copyright (C) 2026 Aaqil101',
+			OriginalFilename: 'lifeline-sync.exe',
+		},
+	};
+	// A fresh 100 MB exe is often held open for a moment by Defender's scan.
+	for (let attempt = 1; attempt <= 5; attempt += 1) {
+		try {
+			await rcedit(target, options);
+			return;
+		} catch (err) {
+			if (attempt === 5) throw err;
+			await new Promise((resolve) => setTimeout(resolve, 1500));
+		}
+	}
+}
+
+if (existsSync(runnerIcon)) {
+	try {
+		await applyIconAndVersion(exe, runnerIcon);
+		console.log(`Applied icon and version info: ${exe}`);
+	} catch (err) {
+		console.warn(`Could not apply the exe icon and version info: ${err.message}`);
+	}
+}
+
 function firstExisting(candidates) {
 	return candidates.find((candidate) => candidate && existsSync(candidate)) ?? null;
 }
@@ -78,7 +119,6 @@ const ahkBase = firstExisting([
 
 if (ahk2exe) {
 	const hostExe = path.join(dist, 'lifeline-sync-host.exe');
-	const icon = path.join(root, 'assets', 'lifeline.ico');
 	const args = [
 		'/in',
 		path.join(root, 'scripts', 'lifeline-host.ahk'),
@@ -86,7 +126,7 @@ if (ahk2exe) {
 		hostExe,
 		'/silent',
 	];
-	if (existsSync(icon)) args.push('/icon', icon);
+	if (existsSync(hostIcon)) args.push('/icon', hostIcon);
 	if (ahkBase) args.push('/base', ahkBase);
 	try {
 		execFileSync(ahk2exe, args, { stdio: 'inherit' });

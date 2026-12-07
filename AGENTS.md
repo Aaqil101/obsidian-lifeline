@@ -61,7 +61,7 @@
 - Lives in `headless/`, bundled by `scripts/build-cli.mjs` into `dist/lifeline-sync.exe` with Node 26's `node --build-sea`. It is **not** part of the community plugin release: no manifest bump, no release asset, no install from inside the plugin.
 - `headless/main.ts`: the CLI (`login`, `sync [--force]`, `status [--json|--tray]`, `check`; exit 0 ok/skip, 1 sync failed, 2 config/check). `headless/host.ts` builds an object shaped like `LifelinePlugin` from the plugin's own `data.json`, `state/`, and `manifest.json`, and calls the shared `runSync()`; the single `as unknown as LifelinePlugin` cast is the boundary. `headless/obsidianShim.ts` is the `obsidian` alias for the CLI bundle (`requestUrl` over `fetch`, `Notice`, `normalizePath`, `TFile`/`TFolder`, and a `window` timer polyfill), and `headless/fsVault.ts` is the filesystem vault and adapter behind it.
 - `headless/config.ts` (paths, `config.json`, rotating text log, `LIFELINE_SYNC_HOME` override), `headless/credentials.ts` (DPAPI `credentials.dat` plus the plugin's `client-import.dat`, through `src/dpapi.ts`), `headless/runnerAuth.ts` (the runner's own access token, using `src/oauth.ts`), `headless/login.ts` (loopback consent from a terminal; consumes the client export), `headless/status.ts` (read-only report), `headless/process.ts` (`tasklist` check for Obsidian.exe), `headless/runnerState.ts` (the persisted 15 minute doubling backoff, since each invocation is a new process; a success deletes it, `--force` bypasses it).
-- `scripts/lifeline-host.ahk`: the AutoHotkey v2 tray host. It ticks every 60 seconds and runs `lifeline-sync.exe sync` hidden (the tray's **Sync now** adds `--force`); it never computes due times or backoff, so #42's interval rule lives only in TypeScript. It reads `status --tray` for the tooltip. `scripts/install-task.ps1` copies both exes to `%APPDATA%\lifeline-sync` and registers one at-logon task with no execution time limit that restarts the host on failure; there is no repetition trigger. `assets/lifeline.ico`, generated from `assets/yt_lifeline.svg`, is the host's executable and tray icon: `build:cli` passes it to Ahk2Exe as `/icon`, and the host calls `TraySetIcon(A_ScriptFullPath)` from the compiled exe (falling back to a system icon only when the `.ahk` is run directly). The SVG combines the YouTube shape with the Noun Project lifeline; the Arijit Adak (CC BY 3.0) and YouTube trademark credit is in `CREDITS.md` and on the wiki page. The same SVG is the README header.
+- `scripts/lifeline-host.ahk`: the AutoHotkey v2 tray host. It ticks every 60 seconds and runs `lifeline-sync.exe sync` hidden (the tray's **Sync now** adds `--force`); it never computes due times or backoff, so #42's interval rule lives only in TypeScript. It reads `status --tray` for the tooltip. `scripts/install-task.ps1` copies both exes to `%APPDATA%\lifeline-sync` and registers one at-logon task with no execution time limit that restarts the host on failure; there is no repetition trigger. `assets/lifeline.ico`, generated from `assets/yt_lifeline.svg`, is the host, tray, and README icon: `build:cli` passes it to Ahk2Exe as `/icon`. `assets/lifeline-sync.ico`, generated from `assets/nodejs_lifeline.svg`, is applied by `rcedit` to `lifeline-sync.exe` together with its version info; the Node logo credit is in `CREDITS.md`. The host calls `TraySetIcon(A_ScriptFullPath)` from the compiled exe (falling back to a system icon only when the `.ahk` is run directly). The SVG combines the YouTube shape with the Noun Project lifeline; the Arijit Adak (CC BY 3.0) and YouTube trademark credit is in `CREDITS.md` and on the wiki page. The same design, rendered to `assets/lifeline.png`, is the README header.
 - The runner uses the plugin's `data.json`, `state/`, `sync-log.json`, and `manifest.json` as-is, with `DEFAULT_SETTINGS` merged and the pure normalizers applied. It does **not** run `runLegacyMigration()`; the docs say to open Obsidian once after upgrading before enabling the runner. It refuses to run when the exe's embedded version and the vault's `manifest.json` disagree.
 - The plugin's **Export Google client for background sync** command reads `clientIdName`/`clientSecretName` from `app.secretStorage`, DPAPI-encrypts `{ clientId, clientSecret }` into `client-import.dat` in the runner folder, and `login` consumes and deletes it after success. The refresh token is never exported, so each host keeps its own.
 - The runner never reads Obsidian's secret storage directly; its own DPAPI credentials are separate and live outside the vault. It skips whenever Obsidian.exe is running, and both hosts serialize writes through `src/syncLock.ts`.
@@ -124,7 +124,7 @@ npm run build
 npm run build:cli
 ```
 
-Type-checks the whole project, bundles `headless/` into `dist/lifeline-sync.cjs`, builds `dist/lifeline-sync.exe` with Node 26's `--build-sea`, and compiles `scripts/lifeline-host.ahk` when Ahk2Exe is found (set `AHK2EXE` if it is installed somewhere unusual). It never touches a vault.
+Type-checks the whole project, bundles `headless/` into `dist/lifeline-sync.cjs`, builds `dist/lifeline-sync.exe` with Node 26's `--build-sea`, applies `assets/lifeline-sync.ico` and version info with `rcedit`, and compiles `scripts/lifeline-host.ahk` when Ahk2Exe is found (set `AHK2EXE` if it is installed somewhere unusual). It never touches a vault.
 
 ## Linting
 
@@ -209,14 +209,17 @@ Type-checks the whole project, bundles `headless/` into `dist/lifeline-sync.cjs`
       runnerState.ts        # Persisted failure backoff
       atomic.ts             # Atomic text writes
     scripts/
-      build-cli.mjs         # esbuild + node --build-sea + optional Ahk2Exe
+      build-cli.mjs         # esbuild + --build-sea + rcedit + optional Ahk2Exe
       lifeline-host.ahk     # AutoHotkey v2 tray host (minute tick)
       install-task.ps1      # Logon task install and removal
       check-funding.mjs     # fundingUrl guard
     assets/
       yt_lifeline.svg       # YouTube + lifeline source (credit in CREDITS.md)
       lifeline.png          # README header render
-      lifeline.ico          # Tray and executable icon for the compiled host
+      lifeline.ico          # Tray and host executable icon
+      nodejs_lifeline.svg   # Node + lifeline source (credit in CREDITS.md)
+      lifeline-sync.ico     # Console runner icon
+      nodejsStackedDark.svg # Node logo source
     ```
 - **Wiki source**: `wiki/` holds the Markdown for the GitHub wiki. `wiki/_Sidebar.md` and `wiki/_Footer.md` are layout files, and `wiki/README.md` is repository-only. A push to `master` that changes `wiki/**` runs `.github/workflows/wiki.yml`, which mirrors the folder to `Aaqil101/obsidian-lifeline.wiki.git`. Wiki UI edits are not synced back and are overwritten on the next publish.
 - **Do not commit build artifacts**: Never commit `node_modules/`, `main.js`, `dist/` (the runner exe, bundle, and SEA config), or other generated files to version control.
