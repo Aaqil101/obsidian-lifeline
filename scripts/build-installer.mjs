@@ -41,10 +41,14 @@ const iscc = [
 ].find((candidate) => candidate && existsSync(candidate));
 
 if (!iscc) {
-	console.warn(
+	const message =
 		'Inno Setup 6.7 or newer not found, so the installer was not built. ' +
-			'Install it from https://jrsoftware.org/isinfo.php or set ISCC to ISCC.exe.',
-	);
+		'Install it from https://jrsoftware.org/isinfo.php or set ISCC to ISCC.exe.';
+	if (process.env.CI) {
+		console.error(message);
+		process.exit(1);
+	}
+	console.warn(message);
 	process.exit(0);
 }
 
