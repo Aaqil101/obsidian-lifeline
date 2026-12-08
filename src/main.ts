@@ -3,7 +3,7 @@
  * commands, ribbon, status bar, and the automatic-sync poll. All feature
  * logic lives in the other modules (auth, youtubeApi, markdown, sync).
  */
-import { Notice, Plugin, TFile, normalizePath } from 'obsidian';
+import { Notice, Platform, Plugin, TFile, normalizePath } from 'obsidian';
 import { AuthManager } from './auth';
 import { DashboardBlock } from './dashboard/block';
 import { dashboardIncludesNote, normalizeDashboardMode } from './dashboard/mode';
@@ -257,7 +257,7 @@ export default class LifelinePlugin extends Plugin {
 			id: 'export-runner-client',
 			name: 'Export Google client for background sync',
 			checkCallback: (checking) => {
-				if (process.platform !== 'win32') return false;
+				if (!Platform.isWin) return false;
 				if (!checking) {
 					try {
 						new Notice(exportRunnerClient(this), 12000);

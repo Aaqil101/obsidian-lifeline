@@ -13,6 +13,7 @@
 import { mkdirSync, renameSync, writeFileSync } from 'fs';
 import os from 'os';
 import path from 'path';
+import { Platform } from 'obsidian';
 import { encryptDpapi } from './dpapi';
 import type LifelinePlugin from './main';
 
@@ -48,7 +49,7 @@ export function writeClientImport(clientId: string, clientSecret: string): strin
  * DPAPI is unavailable. Returns a Notice-ready message, never a secret.
  */
 export function exportRunnerClient(plugin: LifelinePlugin): string {
-	if (process.platform !== 'win32') {
+	if (!Platform.isWin) {
 		throw new Error('The background runner export uses Windows DPAPI.');
 	}
 	const clientIdName = plugin.settings.clientIdName;
