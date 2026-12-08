@@ -3,7 +3,7 @@
  * DataviewJS script; the data comes from `dashboard/model.ts` and image fields
  * resolve from the vault first, then the remote URL.
  */
-import { moment, setIcon, TFile, type App } from 'obsidian';
+import { setIcon, TFile, type App } from 'obsidian';
 import { revealOrOpen } from './open';
 import type {
 	DashboardAttention,
@@ -29,6 +29,31 @@ export interface DashboardRenderContext {
 const NO_PLAYLISTS = 'No playlists tracked yet.';
 const NO_CHANNELS =
 	'No subscriber counts found. Turn on Subscribers in Settings → Lifeline → Channels.md fields.';
+
+const MINUTE = 60;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+function ago(value: number, unit: string): string {
+	if (value === 1) return `${unit === 'hour' ? 'an' : 'a'} ${unit} ago`;
+	return `${value} ${unit}s ago`;
+}
+
+/** Moment-style relative time for a past timestamp, without a library call. */
+function relativeTime(then: number, now: number = Date.now()): string {
+	const seconds = Math.max(0, (now - then) / 1000);
+	if (seconds < 45) return 'a few seconds ago';
+	if (seconds < 90) return 'a minute ago';
+	if (seconds < 45 * MINUTE) return ago(Math.round(seconds / MINUTE), 'minute');
+	if (seconds < 90 * MINUTE) return 'an hour ago';
+	if (seconds < 22 * HOUR) return ago(Math.round(seconds / HOUR), 'hour');
+	if (seconds < 36 * HOUR) return 'a day ago';
+	if (seconds < 26 * DAY) return ago(Math.round(seconds / DAY), 'day');
+	if (seconds < 46 * DAY) return 'a month ago';
+	if (seconds < 320 * DAY) return ago(Math.round(seconds / (30 * DAY)), 'month');
+	if (seconds < 548 * DAY) return 'a year ago';
+	return ago(Math.round(seconds / (365 * DAY)), 'year');
+}
 
 function mk<K extends keyof HTMLElementTagNameMap>(
 	tag: K,
@@ -643,7 +668,7 @@ function sectionHeader(
 					? ['lifeline-badge-err', 'Sync failed']
 					: ['lifeline-badge-never', 'Never synced'];
 
-	const relative = model.lastSyncAt ? moment(model.lastSyncAt).fromNow() : '';
+	const relative = model.lastSyncAt ? relativeTime(model.lastSyncAt) : '';
 	const lastSync = relative ? `Last sync ${relative}` : '';
 
 	const titleRow = add(hero, 'div', 'lifeline-hero-title-row');
