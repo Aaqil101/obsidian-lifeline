@@ -11,6 +11,7 @@
 		"lint": "eslint .",
 		"check": "node scripts/check-funding.mjs",
 		"build:cli": "tsc -noEmit -skipLibCheck && node scripts/build-cli.mjs",
+		"build:installer": "node scripts/build-installer.mjs",
 		"deploy": "npm run build && node deploy.mjs"
 	},
 	"keywords": [],
