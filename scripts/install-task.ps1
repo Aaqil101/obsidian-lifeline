@@ -8,6 +8,10 @@
     and restarts it after a crash. The task does not run any sync itself: the
     host ticks every minute, and the runner decides whether a sync is due.
 
+    With -NoCopy, the task points at the exes already in SourceDir instead,
+    which is what the Program Files installer uses. Config, credentials, logs,
+    and runner state always stay in %APPDATA%\lifeline-sync.
+
     Run `lifeline-sync.exe login` once before installing, or the tray host will
     report that it is not configured.
 
@@ -19,24 +23,31 @@
     Unregister the task, remove a legacy Startup shortcut, and stop the running
     host. Leaves credentials and the config folder in place.
 
+.PARAMETER NoCopy
+    Register the task against the exes in SourceDir instead of copying them to
+    %APPDATA%\lifeline-sync. Used when the installer puts them in Program Files.
+
 .PARAMETER NoStart
     Register the task without starting it. Used for testing.
 
 .EXAMPLE
     .\install-task.ps1
     .\install-task.ps1 -Remove
+
+.EXAMPLE
+    .\install-task.ps1 -SourceDir "C:\Program Files\Lifeline Sync" -NoCopy
 #>
 [CmdletBinding()]
 param(
     [string]$SourceDir,
     [switch]$Remove,
+    [switch]$NoCopy,
     [switch]$NoStart
 )
 
 $ErrorActionPreference = 'Stop'
 $taskName = 'Lifeline Background Sync'
-$runnerDir = Join-Path $env:APPDATA 'lifeline-sync'
-$hostExe = Join-Path $runnerDir 'lifeline-sync-host.exe'
+$dataDir = Join-Path $env:APPDATA 'lifeline-sync'
 $user = "$env:USERDOMAIN\$env:USERNAME"
 $startupShortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'Lifeline background sync.lnk'
 
@@ -80,7 +91,7 @@ if ($Remove) {
         Write-Host "Removed legacy Startup shortcut: $startupShortcut"
     }
     Stop-Host
-    Write-Host "Runner files and credentials remain in $runnerDir. Delete that folder to remove them."
+    Write-Host "Runner settings and credentials remain in $dataDir. Delete that folder to remove them."
     return
 }
 
@@ -93,14 +104,21 @@ if (-not (Test-Path -LiteralPath $hostSource)) {
     throw "Missing $hostSource. Install AutoHotkey v2 with Ahk2Exe and rebuild."
 }
 
-New-Item -ItemType Directory -Force -Path $runnerDir | Out-Null
-Copy-Item -LiteralPath $runnerExe -Destination $runnerDir -Force
-Copy-Item -LiteralPath $hostSource -Destination $runnerDir -Force
-Write-Host "Installed runner files to $runnerDir"
+if ($NoCopy) {
+    $exeDir = (Resolve-Path -LiteralPath $SourceDir).Path
+    Write-Host "Using runner files in $exeDir"
+} else {
+    New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+    Copy-Item -LiteralPath $runnerExe -Destination $dataDir -Force
+    Copy-Item -LiteralPath $hostSource -Destination $dataDir -Force
+    $exeDir = $dataDir
+    Write-Host "Installed runner files to $dataDir"
+}
+$hostExe = Join-Path $exeDir 'lifeline-sync-host.exe'
 
-$configFile = Join-Path $runnerDir 'config.json'
+$configFile = Join-Path $dataDir 'config.json'
 if (-not (Test-Path -LiteralPath $configFile)) {
-    Write-Warning "No config.json yet. Run '$runnerDir\lifeline-sync.exe login' in a terminal, then start the host again."
+    Write-Warning "No config.json yet. Run '$(Join-Path $exeDir 'lifeline-sync.exe') login' in a terminal, then start the host again."
 }
 
 Stop-Host
@@ -111,7 +129,7 @@ if (Test-Path -LiteralPath $startupShortcut) {
     Write-Host "Removed legacy Startup shortcut: $startupShortcut"
 }
 
-$action = New-ScheduledTaskAction -Execute $hostExe -WorkingDirectory $runnerDir
+$action = New-ScheduledTaskAction -Execute $hostExe -WorkingDirectory $exeDir
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
 $trigger.Delay = 'PT2M'
 $settings = New-ScheduledTaskSettingsSet `
