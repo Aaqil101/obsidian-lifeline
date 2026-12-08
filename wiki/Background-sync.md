@@ -52,6 +52,26 @@ The runner reads the plugin's own `data.json`, `state/` folder, `manifest.json`,
 
    It copies the two executables to `%APPDATA%\lifeline-sync`, registers one task named **Lifeline Background Sync**, and starts the tray host. The task runs at logon with a two minute delay, restarts the host if it crashes, and has no execution time limit. It never runs a sync itself.
 
+## Installer for Other Users
+
+For a machine without the repository, build the Inno Setup 6.7+ setup:
+
+```bash
+npm run build:cli
+npm run build:installer
+```
+
+`dist/Lifeline-Sync-Setup-<version>.exe` installs per machine, with a UAC prompt:
+
+| Location | Contents |
+| --- | --- |
+| `C:\Program Files\Lifeline Sync` | `lifeline-sync.exe`, `lifeline-sync-host.exe`, `install-task.ps1` |
+| `%APPDATA%\lifeline-sync` | `config.json`, `credentials.dat`, `lifeline.log`, `runner-state.json` |
+
+The setup registers the logon task, adds Start Menu shortcuts, and offers a terminal for `login`. Finish the plugin setup and the **Export Google client for background sync** step first.
+
+The setup is unsigned unless you sign it. SmartScreen may warn on first run; the source and build steps are in this repository.
+
 ## The Tray Host
 
 The tray icon tooltip shows the last run, the next due time, and whether Obsidian is running. The menu has:
@@ -78,6 +98,7 @@ Exit codes: `0` means ok, a warning, not due, or skipped. `1` means the sync fai
 
 | Path | Contents |
 | --- | --- |
+| `C:\Program Files\Lifeline Sync` | Installed executables and `install-task.ps1` when you use the setup |
 | `%APPDATA%\lifeline-sync\config.json` | Vault path, OAuth client ID, optional plugin folder and log path |
 | `%APPDATA%\lifeline-sync\credentials.dat` | Client secret and refresh token, encrypted with DPAPI for the current Windows user |
 | `%APPDATA%\lifeline-sync\lifeline.log` | Text log for runs while Obsidian is closed, rotated at 1 MB |
@@ -119,6 +140,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-task.ps1 -Remove
 ```
 
 That unregisters the task and stops the host. Delete `%APPDATA%\lifeline-sync` to remove the runner's files, credentials, and log. The plugin and your notes are untouched.
+
+If you installed with the setup, uninstall **Lifeline Sync** from **Settings → Apps → Installed apps**. It stops the host, removes the task and Program Files files, and asks before deleting `%APPDATA%\lifeline-sync`.
 
 ## Credits
 

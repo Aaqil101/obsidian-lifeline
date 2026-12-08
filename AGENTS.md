@@ -61,7 +61,7 @@
 - Lives in `headless/`, bundled by `scripts/build-cli.mjs` into `dist/lifeline-sync.exe` with Node 26's `node --build-sea`. It is **not** part of the community plugin release: no manifest bump, no release asset, no install from inside the plugin.
 - `headless/main.ts`: the CLI (`login`, `sync [--force]`, `status [--json|--tray]`, `check`; exit 0 ok/skip, 1 sync failed, 2 config/check). `headless/host.ts` builds an object shaped like `LifelinePlugin` from the plugin's own `data.json`, `state/`, and `manifest.json`, and calls the shared `runSync()`; the single `as unknown as LifelinePlugin` cast is the boundary. `headless/obsidianShim.ts` is the `obsidian` alias for the CLI bundle (`requestUrl` over `fetch`, `Notice`, `normalizePath`, `TFile`/`TFolder`, and a `window` timer polyfill), and `headless/fsVault.ts` is the filesystem vault and adapter behind it.
 - `headless/config.ts` (paths, `config.json`, rotating text log, `LIFELINE_SYNC_HOME` override), `headless/credentials.ts` (DPAPI `credentials.dat` plus the plugin's `client-import.dat`, through `src/dpapi.ts`), `headless/runnerAuth.ts` (the runner's own access token, using `src/oauth.ts`), `headless/login.ts` (loopback consent from a terminal; consumes the client export), `headless/status.ts` (read-only report), `headless/process.ts` (`tasklist` check for Obsidian.exe), `headless/runnerState.ts` (the persisted 15 minute doubling backoff, since each invocation is a new process; a success deletes it, `--force` bypasses it).
-- `scripts/lifeline-host.ahk`: the AutoHotkey v2 tray host. It ticks every 60 seconds and runs `lifeline-sync.exe sync` hidden (the tray's **Sync now** adds `--force`); it never computes due times or backoff, so #42's interval rule lives only in TypeScript. It reads `status --tray` for the tooltip. `scripts/install-task.ps1` copies both exes to `%APPDATA%\lifeline-sync` and registers one at-logon task with no execution time limit that restarts the host on failure; there is no repetition trigger. `assets/lifeline.ico`, generated from `assets/yt_lifeline.svg`, is the host, tray, and README icon: `build:cli` passes it to Ahk2Exe as `/icon`. `assets/lifeline-sync.ico`, generated from `assets/nodejs_lifeline.svg`, is applied by `rcedit` to `lifeline-sync.exe` together with its version info; the Node logo credit is in `CREDITS.md`. The host calls `TraySetIcon(A_ScriptFullPath)` from the compiled exe (falling back to a system icon only when the `.ahk` is run directly). The SVG combines the YouTube shape with the Noun Project lifeline; the Arijit Adak (CC BY 3.0) and YouTube trademark credit is in `CREDITS.md` and on the wiki page. The same design, rendered to `assets/lifeline.png`, is the README header.
+- `scripts/lifeline-host.ahk`: the AutoHotkey v2 tray host. It ticks every 60 seconds and runs `lifeline-sync.exe sync` hidden (the tray's **Sync now** adds `--force`); it never computes due times or backoff, so #42's interval rule lives only in TypeScript. It reads `status --tray` for the tooltip. `scripts/install-task.ps1` copies both exes to `%APPDATA%\lifeline-sync` and registers one at-logon task with no execution time limit that restarts the host on failure; there is no repetition trigger. With `-NoCopy` it registers the task against exes already in the source folder, which is how `installer/lifeline-sync.iss` keeps them in `C:\Program Files\Lifeline Sync` while config, logs, and DPAPI data stay in `%APPDATA%\lifeline-sync`. `assets/lifeline.ico`, generated from `assets/yt_lifeline.svg`, is the host, tray, and README icon: `build:cli` passes it to Ahk2Exe as `/icon`. `assets/lifeline-sync.ico`, generated from `assets/nodejs_lifeline.svg`, is applied by `rcedit` to `lifeline-sync.exe` together with its version info; the Node logo credit is in `CREDITS.md`. The host calls `TraySetIcon(A_ScriptFullPath)` from the compiled exe (falling back to a system icon only when the `.ahk` is run directly). The SVG combines the YouTube shape with the Noun Project lifeline; the Arijit Adak (CC BY 3.0) and YouTube trademark credit is in `CREDITS.md` and on the wiki page. The same design, rendered to `assets/lifeline.png`, is the README header.
 - The runner uses the plugin's `data.json`, `state/`, `sync-log.json`, and `manifest.json` as-is, with `DEFAULT_SETTINGS` merged and the pure normalizers applied. It does **not** run `runLegacyMigration()`; the docs say to open Obsidian once after upgrading before enabling the runner. It refuses to run when the exe's embedded version and the vault's `manifest.json` disagree.
 - The plugin's **Export Google client for background sync** command reads `clientIdName`/`clientSecretName` from `app.secretStorage`, DPAPI-encrypts `{ clientId, clientSecret }` into `client-import.dat` in the runner folder, and `login` consumes and deletes it after success. The refresh token is never exported, so each host keeps its own.
 - The runner never reads Obsidian's secret storage directly; its own DPAPI credentials are separate and live outside the vault. It skips whenever Obsidian.exe is running, and both hosts serialize writes through `src/syncLock.ts`.
@@ -125,6 +125,8 @@ npm run build:cli
 ```
 
 Type-checks the whole project, bundles `headless/` into `dist/lifeline-sync.cjs`, builds `dist/lifeline-sync.exe` with Node 26's `--build-sea`, applies `assets/lifeline-sync.ico` and version info with `rcedit`, and compiles `scripts/lifeline-host.ahk` when Ahk2Exe is found (set `AHK2EXE` if it is installed somewhere unusual). It never touches a vault.
+
+`npm run build:installer` builds the optional Inno Setup 6.7+ installer for other Windows users. It expects `dist` to be built, puts the exes in `C:\Program Files\Lifeline Sync`, keeps config, logs, and DPAPI data in `%APPDATA%\lifeline-sync`, and warns when `ISCC.exe` is missing. The wizard follows the Windows light/dark appearance with the Lifeline mark watermarked on every page; `scripts/generate-wizard-images.mjs` regenerates that artwork from `assets/yt_lifeline.svg` through the Edge/Chrome headless screenshotter, so it needs no npm or Python packages. The setup is a separate release asset, never part of the plugin release; sign it before distributing.
 
 ## Linting
 
@@ -210,9 +212,17 @@ Type-checks the whole project, bundles `headless/` into `dist/lifeline-sync.cjs`
       atomic.ts             # Atomic text writes
     scripts/
       build-cli.mjs         # esbuild + --build-sea + rcedit + optional Ahk2Exe
+      build-installer.mjs   # Inno Setup build (optional, separate asset)
+      generate-wizard-images.mjs # Wizard artwork from yt_lifeline.svg via headless Edge
       lifeline-host.ahk     # AutoHotkey v2 tray host (minute tick)
       install-task.ps1      # Logon task install and removal
       check-funding.mjs     # fundingUrl guard
+    installer/
+      lifeline-sync.iss     # Inno Setup script: Program Files + APPDATA layout
+      README.txt            # InfoBeforeFile shown by the setup
+      wizard-back-light.png # WizardBackImageFile
+      wizard-back-dark.png  # WizardBackImageFileDynamicDark
+      wizard-small.png      # WizardSmallImageFile
     assets/
       yt_lifeline.svg       # YouTube + lifeline source (credit in CREDITS.md)
       lifeline.png          # README header render
@@ -319,7 +329,7 @@ Follow Obsidian's **Developer Policies** and **Plugin Guidelines**. In particula
 **Don't**
 
 - Run `npm run deploy` (it writes into a vault). Verify with `npm run build`, `npm run lint`, `npm run check`, and `npm run build:cli`; the user runs deploy.
-- Run `scripts/install-task.ps1` (it registers a Windows scheduled task), run `lifeline-sync login` (it opens a browser and stores the user's Google credentials), or run `lifeline-sync sync` against a real vault (network and quota). Build the runner and exercise it against a throwaway copy of a plugin folder instead.
+- Run `scripts/install-task.ps1` (it registers a Windows scheduled task), run the generated `Lifeline-Sync-Setup-*.exe` (it writes Program Files and registers the task), run `lifeline-sync login` (it opens a browser and stores the user's Google credentials), or run `lifeline-sync sync` against a real vault (network and quota). Build the runner and exercise it against a throwaway copy of a plugin folder instead.
 - Introduce network calls without an obvious user-facing reason and documentation.
 - Ship features that require cloud services without clear disclosure and explicit opt-in.
 - Store or transmit vault contents unless essential and consented.
