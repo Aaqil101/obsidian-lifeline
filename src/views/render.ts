@@ -745,6 +745,7 @@ function mount(
 export class NoteViewHost {
 	private readonly ctx: Ctx;
 	private readonly results: HTMLElement;
+	private readonly glass: HTMLElement;
 	private readonly search: HTMLInputElement;
 	private readonly stats: HTMLElement;
 	private readonly scopeOptions: Array<[string, string]>;
@@ -779,6 +780,7 @@ export class NoteViewHost {
 		const filterRow = el('div', 'lv-toolbar-row lv-toolbar-filters');
 
 		const glass = el('div', 'lv-glass-wrap');
+		this.glass = glass;
 		this.search = el('input', 'lv-search');
 		this.search.type = 'text';
 		this.search.setAttribute('aria-label', `Search ${noun}`);
@@ -882,10 +884,12 @@ export class NoteViewHost {
 
 		this.stats.addEventListener('mouseenter', () => {
 			this.stats.dataset.hover = '1';
+			this.glass.classList.add('lv-stats-hover');
 			this.paintStats();
 		});
 		this.stats.addEventListener('mouseleave', () => {
 			delete this.stats.dataset.hover;
+			this.glass.classList.remove('lv-stats-hover');
 			this.paintStats();
 		});
 	}
