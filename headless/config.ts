@@ -121,9 +121,18 @@ export function saveConfig(config: RunnerConfig): void {
 /** Rotated at 1 MB: one previous file is kept, the rest is dropped. */
 const LOG_ROTATE_BYTES = 1_000_000;
 
-/** Append one timestamped line, rotating first. Never throws. */
+/** Local wall-clock time as `YYYY-MM-DD HH:MM:SS`. */
+function logTimestamp(date: Date): string {
+	const pad = (value: number): string => String(value).padStart(2, '0');
+	return (
+		`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+		`${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+	);
+}
+
+/** Append one timestamped line in local time, rotating first. Never throws. */
 export function appendLog(target: string, message: string): void {
-	const line = `[${new Date().toISOString()}] ${message}\n`;
+	const line = `[${logTimestamp(new Date())}] ${message}\n`;
 	try {
 		if (existsSync(target) && statSync(target).size > LOG_ROTATE_BYTES) {
 			writeFileAtomic(`${target}.1`, readFileSync(target, 'utf8'));
