@@ -10,7 +10,7 @@ import { StateStore } from '../src/stateStore';
 import { readSyncLock, type SyncLock } from '../src/syncLock';
 import type { LastSyncInfo } from '../src/types';
 import { hasCredentials } from './credentials';
-import { resolvePluginDir, type RunnerConfig } from './config';
+import { configDirName, resolvePluginDir, type RunnerConfig } from './config';
 import { FsVault } from './fsVault';
 import { loadRunnerSettings, readPluginManifest, toVaultRelative } from './host';
 import { isObsidianRunning } from './process';
@@ -42,7 +42,7 @@ export async function collectStatus(
 	const pluginDir = resolvePluginDir(config);
 	const manifest = readPluginManifest(pluginDir);
 	const settings = loadRunnerSettings(pluginDir);
-	const vault = new FsVault(config.vaultPath);
+	const vault = new FsVault(config.vaultPath, configDirName(pluginDir));
 	const stateStore = new StateStore(
 		vault.adapter as unknown as DataAdapter,
 		toVaultRelative(vault, pluginDir),

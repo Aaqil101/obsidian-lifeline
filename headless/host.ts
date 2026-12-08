@@ -27,7 +27,7 @@ import { runSync, type SyncRunOptions } from '../src/sync';
 import type { SyncRunResult, SyncState } from '../src/types';
 import type LifelinePlugin from '../src/main';
 import { writeFileAtomic } from './atomic';
-import { ConfigError, resolvePluginDir, type RunnerConfig } from './config';
+import { ConfigError, configDirName, resolvePluginDir, type RunnerConfig } from './config';
 import { FsVault, TFile } from './fsVault';
 import { RunnerAuth } from './runnerAuth';
 
@@ -156,7 +156,7 @@ export async function buildRunnerHost(
 		);
 	}
 	const settings = loadRunnerSettings(pluginDirAbs);
-	const vault = new FsVault(config.vaultPath);
+	const vault = new FsVault(config.vaultPath, configDirName(pluginDirAbs));
 	const pluginDirRel = toVaultRelative(vault, pluginDirAbs);
 	const stateStore = new StateStore(vault.adapter as unknown as DataAdapter, pluginDirRel);
 	const loaded = await stateStore.load();

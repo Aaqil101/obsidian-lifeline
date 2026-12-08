@@ -11,7 +11,14 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { buildAuthUrl, exchangeAuthorizationCode } from '../src/oauth';
-import { ConfigError, loadConfig, resolvePluginDir, saveConfig, type RunnerConfig } from './config';
+import {
+	ConfigError,
+	findPluginDir,
+	loadConfig,
+	resolvePluginDir,
+	saveConfig,
+	type RunnerConfig,
+} from './config';
 import {
 	clearClientImport,
 	hasCredentials,
@@ -192,22 +199,21 @@ export async function runLogin(options: LoginOptions = {}): Promise<void> {
 	const vaultAnswer =
 		options.vaultPath ??
 		existing?.vaultPath ??
-		(await promptText('Vault path (the folder containing .obsidian): '));
+		(await promptText('Vault path (the folder containing your Obsidian config folder): '));
 	const vaultPath = path.resolve(vaultAnswer.trim() || '.');
 	if (!existsSync(vaultPath)) {
 		throw new ConfigError(`Vault not found: ${vaultPath}`);
 	}
-	const pluginDir = options.pluginDir ?? existing?.pluginDir;
+	const pluginDir = options.pluginDir ?? existing?.pluginDir ?? findPluginDir(vaultPath);
 	const customPluginDir = pluginDir ? path.resolve(pluginDir) : null;
-	if (customPluginDir) {
-		if (!existsSync(path.join(customPluginDir, 'manifest.json'))) {
-			throw new ConfigError(`No manifest.json in ${customPluginDir}. Is the plugin installed there?`);
-		}
-	} else if (!existsSync(path.join(vaultPath, '.obsidian'))) {
+	if (!customPluginDir) {
 		throw new ConfigError(
-			`${vaultPath} does not look like an Obsidian vault (no .obsidian folder). ` +
-				'If you renamed the config folder, pass --plugin-dir pointing at its plugins/lifeline folder.',
+			`${vaultPath} does not contain the Lifeline plugin. Install it, or pass --plugin-dir ` +
+				'pointing at its plugins/lifeline folder.',
 		);
+	}
+	if (!existsSync(path.join(customPluginDir, 'manifest.json'))) {
+		throw new ConfigError(`No manifest.json in ${customPluginDir}. Is the plugin installed there?`);
 	}
 
 	const clientId =
@@ -233,7 +239,7 @@ export async function runLogin(options: LoginOptions = {}): Promise<void> {
 	saveConfig({
 		vaultPath,
 		clientId,
-		pluginDir: customPluginDir ?? undefined,
+		pluginDir: customPluginDir,
 		logPath: existing?.logPath,
 		skipWhenObsidianRuns: existing?.skipWhenObsidianRuns,
 	});
@@ -241,7 +247,7 @@ export async function runLogin(options: LoginOptions = {}): Promise<void> {
 	if (imported) console.log('Using the OAuth client exported from Obsidian.');
 
 	console.log(`\nVault: ${vaultPath}`);
-	console.log(`Plugin folder: ${resolvePluginDir({ vaultPath, clientId, pluginDir: customPluginDir ?? undefined })}\n`);
+	console.log(`Plugin folder: ${resolvePluginDir({ vaultPath, clientId, pluginDir: customPluginDir })}\n`);
 
 	const refreshToken = await authorize(clientId, clientSecret);
 	writeCredentials({ clientSecret, refreshToken });

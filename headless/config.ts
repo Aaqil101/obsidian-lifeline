@@ -5,7 +5,7 @@
  * which vault to sync, which OAuth client to use, and where the text log goes.
  * Secrets live in `credentials.dat` next to it, never here.
  */
-import { appendFileSync, existsSync, readFileSync, statSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, readdirSync, statSync, type Dirent } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { writeFileAtomic } from './atomic';
@@ -57,10 +57,41 @@ export function defaultLogPath(): string {
 	return path.join(appDir(), LOG_FILE);
 }
 
+/**
+ * Find the plugin folder inside a vault. Obsidian's config folder name is
+ * user-configurable, so look for `<config>/plugins/lifeline/manifest.json`
+ * under every top-level folder instead of assuming a particular name.
+ */
+export function findPluginDir(vaultPath: string): string | null {
+	const root = path.resolve(vaultPath);
+	let entries: Dirent[];
+	try {
+		entries = readdirSync(root, { withFileTypes: true });
+	} catch {
+		return null;
+	}
+	for (const entry of entries) {
+		if (!entry.isDirectory()) continue;
+		const candidate = path.join(root, entry.name, 'plugins', 'lifeline');
+		if (existsSync(path.join(candidate, 'manifest.json'))) return candidate;
+	}
+	return null;
+}
+
+/** The config folder name behind a plugin folder path. */
+export function configDirName(pluginDir: string): string {
+	return path.basename(path.dirname(path.dirname(path.resolve(pluginDir))));
+}
+
 /** The plugin folder inside the configured vault. */
 export function resolvePluginDir(config: RunnerConfig): string {
 	if (config.pluginDir) return path.resolve(config.pluginDir);
-	return path.join(config.vaultPath, '.obsidian', 'plugins', 'lifeline');
+	const found = findPluginDir(config.vaultPath);
+	if (found) return found;
+	throw new ConfigError(
+		`Could not find the Lifeline plugin under ${config.vaultPath}. ` +
+			'Run "lifeline-sync login --vault <path>" to set it, or pass --plugin-dir.',
+	);
 }
 
 /** Text log for runs that happen while Obsidian is closed. */

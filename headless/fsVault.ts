@@ -140,9 +140,11 @@ export class FsAdapter {
 /** A vault rooted at one absolute directory. */
 export class FsVault {
 	readonly adapter: FsAdapter;
-	readonly configDir = '.obsidian';
 
-	constructor(readonly root: string) {
+	constructor(
+		readonly root: string,
+		readonly configDir: string,
+	) {
 		this.adapter = new FsAdapter(this);
 	}
 

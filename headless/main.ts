@@ -14,7 +14,15 @@ import path from 'node:path';
 import type { DataAdapter } from 'obsidian';
 import { StateStore } from '../src/stateStore';
 import type { SyncRunResult } from '../src/types';
-import { appendLog, ConfigError, loadConfig, resolveLogPath, resolvePluginDir, type RunnerConfig } from './config';
+import {
+	appendLog,
+	ConfigError,
+	configDirName,
+	loadConfig,
+	resolveLogPath,
+	resolvePluginDir,
+	type RunnerConfig,
+} from './config';
 import { readCredentials } from './credentials';
 import {
 	buildRunnerHost,
@@ -54,7 +62,7 @@ Usage:
   lifeline-sync status [--json|--tray]   Show last run, due time, lock
   lifeline-sync check                    Validate setup without the network
 
-Use --plugin-dir when the vault's config folder is not ".obsidian".
+Login finds the plugin in any config folder; pass --plugin-dir when it cannot.
 
 The runner uses the plugin's data.json and state folder. It skips while
 Obsidian is running, because the plugin's own poll owns the vault then.`);
@@ -115,7 +123,14 @@ async function runCheck(config: RunnerConfig): Promise<number> {
 		lines.push({ ok, text });
 	};
 
-	const vault = new FsVault(config.vaultPath);
+	let pluginDir = '';
+	let pluginDirError: string | null = null;
+	try {
+		pluginDir = resolvePluginDir(config);
+	} catch (err) {
+		pluginDirError = errorText(err);
+	}
+	const vault = new FsVault(config.vaultPath, pluginDir ? configDirName(pluginDir) : '');
 	let vaultOk = false;
 	try {
 		if (!existsSync(config.vaultPath)) throw new Error('path does not exist');
@@ -125,20 +140,23 @@ async function runCheck(config: RunnerConfig): Promise<number> {
 		add(false, `vault: ${errorText(err)} (${config.vaultPath})`);
 	}
 
-	const pluginDir = resolvePluginDir(config);
 	let relativePluginDir = '';
 	if (vaultOk) {
-		try {
-			const manifest = readPluginManifest(pluginDir);
-			relativePluginDir = toVaultRelative(vault, pluginDir);
-			add(true, `plugin: ${pluginDir}`);
-			if (manifest.version === VERSION) {
-				add(true, `version: ${VERSION}`);
-			} else {
-				add(false, `version: runner ${VERSION}, plugin ${manifest.version}. Run "npm run build:cli".`);
+		if (pluginDirError) {
+			add(false, `plugin: ${pluginDirError}`);
+		} else {
+			try {
+				const manifest = readPluginManifest(pluginDir);
+				relativePluginDir = toVaultRelative(vault, pluginDir);
+				add(true, `plugin: ${pluginDir}`);
+				if (manifest.version === VERSION) {
+					add(true, `version: ${VERSION}`);
+				} else {
+					add(false, `version: runner ${VERSION}, plugin ${manifest.version}. Run "npm run build:cli".`);
+				}
+			} catch (err) {
+				add(false, `plugin: ${errorText(err)}`);
 			}
-		} catch (err) {
-			add(false, `plugin: ${errorText(err)}`);
 		}
 	}
 

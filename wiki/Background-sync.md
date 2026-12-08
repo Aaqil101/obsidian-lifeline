@@ -50,7 +50,7 @@ Use this for development, or when no setup is published for your plugin version.
    .\dist\lifeline-sync.exe login --vault "C:\path\to\your\vault"
    ```
 
-   If your vault uses a renamed config folder, add `--plugin-dir "C:\path\to\config\plugins\lifeline"`.
+   Login scans every top-level folder for the plugin's config folder, so a renamed one needs no extra flag. If it cannot find the plugin, add `--plugin-dir "C:\path\to\config\plugins\lifeline"`.
 
    If Lifeline is already configured, run **Export Google client for background sync** first, and `login` uses that export instead of asking. The refresh token is never exported.
 
@@ -99,7 +99,7 @@ Exit codes: `0` means ok, a warning, not due, or skipped. `1` means the sync fai
 | Path | Contents |
 | --- | --- |
 | `C:\Program Files\Lifeline Sync` | Installed executables and `install-task.ps1` when you use the setup |
-| `%APPDATA%\lifeline-sync\config.json` | Vault path, OAuth client ID, optional plugin folder and log path |
+| `%APPDATA%\lifeline-sync\config.json` | Vault path, OAuth client ID, detected plugin folder, optional log path |
 | `%APPDATA%\lifeline-sync\credentials.dat` | Client secret and refresh token, encrypted with DPAPI for the current Windows user |
 | `%APPDATA%\lifeline-sync\lifeline.log` | Text log for runs while Obsidian is closed, rotated at 1 MB |
 | `%APPDATA%\lifeline-sync\runner-state.json` | Present only after a failed run: retry count and next attempt time |
