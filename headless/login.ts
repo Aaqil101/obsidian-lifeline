@@ -102,7 +102,7 @@ function authorize(clientId: string, clientSecret: string): Promise<string> {
 	return new Promise((resolve, reject) => {
 		let settled = false;
 		let redirectUri = '';
-		let timer: NodeJS.Timeout | null = null;
+		let timer: ReturnType<typeof setTimeout> | null = null;
 		let server: Server | null = null;
 		const finish = (fn: () => void): void => {
 			if (settled) return;
