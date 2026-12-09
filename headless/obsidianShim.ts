@@ -9,6 +9,7 @@
  * Keep this file boring. Any behaviour added here is behaviour the plugin does
  * not have, which makes note output diverge between the two hosts.
  */
+/* eslint-disable obsidianmd/no-global-this -- Node has no window; the shim installs one for the engine. */
 import { nodeTimers } from '../src/nodeRuntime';
 import { TFile, TFolder, normalizeVaultPath } from './fsVault';
 
@@ -107,3 +108,4 @@ if (typeof globals.window === 'undefined') {
 		navigator: { onLine: true },
 	};
 }
+/* eslint-enable obsidianmd/no-global-this -- End the Node window exception. */
