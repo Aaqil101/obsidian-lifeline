@@ -6,8 +6,9 @@
  * with echo off, then DPAPI storage. The plugin's keychain is never read.
  */
 import { buildAuthUrl, exchangeAuthorizationCode } from '../src/oauth';
-import { nodeChild, nodeFs, nodePath, nodeProcess } from '../src/nodeRuntime';
+import { nodeChild, nodeFs, nodePath, nodeProcess, nodeTimers } from '../src/nodeRuntime';
 import { nodeHttp, nodeReadline, type LoopbackServer } from './nodeLogin';
+import { writeOut } from './output';
 import {
 	ConfigError,
 	findPluginDir,
@@ -99,12 +100,12 @@ function authorize(clientId: string, clientSecret: string): Promise<string> {
 	return new Promise((resolve, reject) => {
 		let settled = false;
 		let redirectUri = '';
-		let timer: ReturnType<typeof setTimeout> | null = null;
+		let timer: unknown = null;
 		let server: LoopbackServer | null = null;
 		const finish = (fn: () => void): void => {
 			if (settled) return;
 			settled = true;
-			if (timer) clearTimeout(timer);
+			if (timer) nodeTimers.clearTimeout(timer);
 			if (server) {
 				server.close();
 				server = null;
@@ -156,10 +157,10 @@ function authorize(clientId: string, clientSecret: string): Promise<string> {
 			}
 			redirectUri = `http://127.0.0.1:${address.port}/callback`;
 			const authUrl = buildAuthUrl(clientId, redirectUri);
-			console.log('Opening your browser. If it does not open, visit:\n');
-			console.log(`  ${authUrl}\n`);
+			writeOut('Opening your browser. If it does not open, visit:\n');
+			writeOut(`  ${authUrl}\n`);
 			openBrowser(authUrl);
-			timer = setTimeout(
+			timer = nodeTimers.setTimeout(
 				() => finish(() => reject(new ConfigError('Authorization timed out after 5 minutes.'))),
 				FLOW_TIMEOUT_MS,
 			);
@@ -241,15 +242,15 @@ export async function runLogin(options: LoginOptions = {}): Promise<void> {
 		skipWhenObsidianRuns: existing?.skipWhenObsidianRuns,
 	});
 
-	if (imported) console.log('Using the OAuth client exported from Obsidian.');
+	if (imported) writeOut('Using the OAuth client exported from Obsidian.');
 
-	console.log(`\nVault: ${vaultPath}`);
-	console.log(`Plugin folder: ${resolvePluginDir({ vaultPath, clientId, pluginDir: customPluginDir })}\n`);
+	writeOut(`\nVault: ${vaultPath}`);
+	writeOut(`Plugin folder: ${resolvePluginDir({ vaultPath, clientId, pluginDir: customPluginDir })}\n`);
 
 	const refreshToken = await authorize(clientId, clientSecret);
 	writeCredentials({ clientSecret, refreshToken });
 	clearClientImport();
 
-	console.log('Connected. Credentials are encrypted with Windows DPAPI for this user.');
-	console.log('Next: run "lifeline-sync check", then install the logon task.');
+	writeOut('Connected. Credentials are encrypted with Windows DPAPI for this user.');
+	writeOut('Next: run "lifeline-sync check", then install the logon task.');
 }

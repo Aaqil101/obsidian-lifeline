@@ -13,6 +13,7 @@ import * as builtinFs from 'fs';
 import * as builtinOs from 'os';
 import * as builtinPath from 'path';
 import builtinProcess from 'process';
+import * as builtinTimers from 'timers';
 
 export interface DirentLike {
 	readonly name: string;
@@ -111,6 +112,11 @@ export interface ExecFileSyncOptions {
 	stdio?: 'ignore' | 'inherit' | 'pipe' | Array<'ignore' | 'inherit' | 'pipe'>;
 }
 
+export interface TimersFacade {
+	setTimeout(handler: () => void, ms?: number): unknown;
+	clearTimeout(handle: unknown): void;
+}
+
 export interface ChildProcessFacade {
 	execFileSync(command: string, args: string[], options: ExecFileSyncOptions): string;
 	spawn(command: string, args: string[], options?: SpawnOptions): SpawnedProcess;
@@ -121,4 +127,5 @@ export const nodeFs = builtinFs as unknown as FsFacade;
 export const nodePath = builtinPath as unknown as PathFacade;
 export const nodeOs = builtinOs as unknown as OsFacade;
 export const nodeProcess = builtinProcess as unknown as ProcessFacade;
+export const nodeTimers = builtinTimers as unknown as TimersFacade;
 export const nodeChild = builtinChild as unknown as ChildProcessFacade;

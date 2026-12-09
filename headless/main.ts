@@ -32,6 +32,7 @@ import {
 } from './host';
 import { runLogin } from './login';
 import { setNoticeSink } from './obsidianShim';
+import { writeOut } from './output';
 import { isObsidianRunning } from './process';
 import { collectStatus, formatStatus, formatTray, statusJson } from './status';
 import { FsVault } from './fsVault';
@@ -52,7 +53,7 @@ interface Args {
 }
 
 function usage(): void {
-	console.log(`Lifeline background sync ${VERSION}
+	writeOut(`Lifeline background sync ${VERSION}
 
 Usage:
   lifeline-sync login [--vault <path>] [--plugin-dir <path>]
@@ -105,9 +106,9 @@ function errorText(err: unknown): string {
 
 async function runStatus(config: RunnerConfig, args: Args): Promise<number> {
 	const status = await collectStatus(config, VERSION);
-	if (args.json) console.log(statusJson(status));
-	else if (args.tray) console.log(formatTray(status));
-	else console.log(formatStatus(status).join('\n'));
+	if (args.json) writeOut(statusJson(status));
+	else if (args.tray) writeOut(formatTray(status));
+	else writeOut(formatStatus(status).join('\n'));
 	return 0;
 }
 
@@ -211,11 +212,11 @@ async function runCheck(config: RunnerConfig): Promise<number> {
 	}
 
 	for (const line of lines) {
-		console.log(`${line.ok ? 'ok  ' : 'FAIL'}  ${line.text}`);
+		writeOut(`${line.ok ? 'ok  ' : 'FAIL'}  ${line.text}`);
 	}
 	const failed = lines.some((line) => !line.ok);
-	console.log('');
-	console.log(failed ? 'Check failed.' : 'Check passed.');
+	writeOut('');
+	writeOut(failed ? 'Check failed.' : 'Check passed.');
 	return failed ? 2 : 0;
 }
 
@@ -236,12 +237,12 @@ async function runSyncCommand(
 	logTarget: string,
 ): Promise<number> {
 	if (config.skipWhenObsidianRuns !== false && isObsidianRunning()) {
-		console.log('Obsidian is running; its own poll owns syncing. Skipping.');
+		writeOut('Obsidian is running; its own poll owns syncing. Skipping.');
 		return 0;
 	}
 	const runnerState = readRunnerState();
 	if (!args.force && runnerState.nextAttemptAt > Date.now()) {
-		console.log(
+		writeOut(
 			`Backing off until ${new Date(runnerState.nextAttemptAt).toLocaleString()} ` +
 				`after ${runnerState.failures} failed run(s).`,
 		);
@@ -253,7 +254,7 @@ async function runSyncCommand(
 	const settings = loadRunnerSettings(pluginDir);
 	const dueAt = (readLastSuccessAt(pluginDir) ?? 0) + settings.syncIntervalMinutes * 60_000;
 	if (!args.force && Date.now() < dueAt) {
-		console.log(`Not due until ${new Date(dueAt).toLocaleString()}.`);
+		writeOut(`Not due until ${new Date(dueAt).toLocaleString()}.`);
 		return 0;
 	}
 	const host = await buildRunnerHost(config, VERSION);
@@ -268,7 +269,7 @@ async function runSyncCommand(
 		lockWaitMs: 10_000,
 	});
 	const summary = summarize(result);
-	console.log(summary);
+	writeOut(summary);
 	appendLog(logTarget, summary);
 	if (result.errors.length > 0) {
 		for (const error of result.errors) {

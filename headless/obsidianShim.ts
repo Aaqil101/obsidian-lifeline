@@ -9,7 +9,14 @@
  * Keep this file boring. Any behaviour added here is behaviour the plugin does
  * not have, which makes note output diverge between the two hosts.
  */
+import { nodeTimers } from '../src/nodeRuntime';
 import { TFile, TFolder, normalizeVaultPath } from './fsVault';
+
+/** Node's global object, typed for the two members this shim installs. */
+const globals = globalThis as unknown as {
+	window?: unknown;
+	fetch(input: string, init?: RequestInit): Promise<Response>;
+};
 
 export { TFile, TFolder };
 
@@ -43,7 +50,7 @@ export interface RequestUrlResponse {
 export async function requestUrl(request: RequestUrlParam): Promise<RequestUrlResponse> {
 	const headers = new Headers(request.headers);
 	if (request.contentType) headers.set('content-type', request.contentType);
-	const res = await fetch(request.url, {
+	const res = await globals.fetch(request.url, {
 		method: request.method ?? 'GET',
 		headers,
 		body: request.body as BodyInit | undefined,
@@ -93,11 +100,10 @@ export class Notice {
 // The engine uses `window.setTimeout`/`clearTimeout` for its races and pauses
 // (and the poll uses `window.navigator.onLine`). Node has neither, so a minimal
 // window is installed before any engine module runs.
-const globals = globalThis as unknown as { window?: unknown };
 if (typeof globals.window === 'undefined') {
 	globals.window = {
-		setTimeout: (handler: () => void, ms?: number) => setTimeout(handler, ms),
-		clearTimeout: (handle?: number) => clearTimeout(handle),
+		setTimeout: (handler: () => void, ms?: number) => nodeTimers.setTimeout(handler, ms),
+		clearTimeout: (handle?: unknown) => nodeTimers.clearTimeout(handle),
 		navigator: { onLine: true },
 	};
 }
