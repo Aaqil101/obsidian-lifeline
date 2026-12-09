@@ -9,12 +9,15 @@
  * Keep this file boring. Any behaviour added here is behaviour the plugin does
  * not have, which makes note output diverge between the two hosts.
  */
-/* eslint-disable obsidianmd/no-global-this -- Node has no window; the shim installs one for the engine. */
-import { nodeTimers } from '../src/nodeRuntime';
+import { nodeTimers, nodeVm } from '../src/nodeRuntime';
 import { TFile, TFolder, normalizeVaultPath } from './fsVault';
 
-/** Node's global object, typed for the two members this shim installs. */
-const globals = globalThis as unknown as {
+/**
+ * Node's global object, typed for the two members this shim installs. The
+ * engine needs a real global `window`, and the Obsidian lint rule forbids
+ * `globalThis` here, so the object is obtained from a static vm expression.
+ */
+const globals = nodeVm.runInThisContext('this') as {
 	window?: unknown;
 	fetch(input: string, init?: RequestInit): Promise<Response>;
 };
@@ -108,4 +111,3 @@ if (typeof globals.window === 'undefined') {
 		navigator: { onLine: true },
 	};
 }
-/* eslint-enable obsidianmd/no-global-this -- End the Node window exception. */

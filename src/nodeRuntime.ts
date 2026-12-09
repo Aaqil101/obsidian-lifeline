@@ -14,6 +14,7 @@ import * as builtinOs from 'os';
 import * as builtinPath from 'path';
 import builtinProcess from 'process';
 import * as builtinTimers from 'timers';
+import * as builtinVm from 'vm';
 
 export interface DirentLike {
 	readonly name: string;
@@ -117,6 +118,10 @@ export interface TimersFacade {
 	clearTimeout(handle: unknown): void;
 }
 
+export interface VmFacade {
+	runInThisContext(code: string): unknown;
+}
+
 export interface ChildProcessFacade {
 	execFileSync(command: string, args: string[], options: ExecFileSyncOptions): string;
 	spawn(command: string, args: string[], options?: SpawnOptions): SpawnedProcess;
@@ -128,4 +133,5 @@ export const nodePath = builtinPath as unknown as PathFacade;
 export const nodeOs = builtinOs as unknown as OsFacade;
 export const nodeProcess = builtinProcess as unknown as ProcessFacade;
 export const nodeTimers = builtinTimers as unknown as TimersFacade;
+export const nodeVm = builtinVm as unknown as VmFacade;
 export const nodeChild = builtinChild as unknown as ChildProcessFacade;

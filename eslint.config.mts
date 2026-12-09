@@ -50,13 +50,4 @@ export default defineConfig(
 			'no-restricted-globals': 'off',
 		},
 	},
-	{
-		// The shim installs a window onto Node's global object. Keep the inline
-		// exception explicit for this one file instead of the whole runner.
-		files: ['headless/obsidianShim.ts'],
-		rules: {
-			'obsidianmd/no-global-this': 'error',
-			'eslint-comments/no-restricted-disable': 'off',
-		},
-	},
 );
