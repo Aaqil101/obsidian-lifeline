@@ -42,6 +42,8 @@ await esbuild.build({
 	platform: 'node',
 	format: 'cjs',
 	target: 'node26',
+	// esbuild 0.25 does not list this subpath among Node's built-ins.
+	external: ['readline/promises'],
 	outfile: bundle,
 	alias: {
 		obsidian: path.join(root, 'headless', 'obsidianShim.ts'),

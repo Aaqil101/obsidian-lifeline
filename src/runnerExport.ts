@@ -10,21 +10,19 @@
  * This is an explicit command, not a background copy. The runner never reads
  * Obsidian's keychain.
  */
-import { mkdirSync, renameSync, writeFileSync } from 'fs';
-import os from 'os';
-import path from 'path';
 import { Platform } from 'obsidian';
 import { encryptDpapi } from './dpapi';
 import type LifelinePlugin from './main';
+import { nodeFs, nodeOs, nodePath, nodeProcess } from './nodeRuntime';
 
 export const CLIENT_IMPORT_FILE = 'client-import.dat';
 
 /** The runner's own folder, matching `headless/config.ts`. */
 export function runnerAppDir(): string {
-	const override = process.env.LIFELINE_SYNC_HOME;
-	if (override) return path.resolve(override);
-	const roaming = process.env.APPDATA ?? path.join(os.homedir(), 'AppData', 'Roaming');
-	return path.join(roaming, 'lifeline-sync');
+	const override = nodeProcess.env.LIFELINE_SYNC_HOME;
+	if (override) return nodePath.resolve(override);
+	const roaming = nodeProcess.env.APPDATA ?? nodePath.join(nodeOs.homedir(), 'AppData', 'Roaming');
+	return nodePath.join(roaming, 'lifeline-sync');
 }
 
 /**
@@ -35,11 +33,11 @@ export function writeClientImport(clientId: string, clientSecret: string): strin
 	const payload = JSON.stringify({ clientId, clientSecret });
 	const cipher = encryptDpapi(payload);
 	const dir = runnerAppDir();
-	const file = path.join(dir, CLIENT_IMPORT_FILE);
-	mkdirSync(dir, { recursive: true });
-	const temp = `${file}.tmp-${process.pid}-${Date.now()}`;
-	writeFileSync(temp, `${cipher}\n`, { mode: 0o600 });
-	renameSync(temp, file);
+	const file = nodePath.join(dir, CLIENT_IMPORT_FILE);
+	nodeFs.mkdirSync(dir, { recursive: true });
+	const temp = `${file}.tmp-${nodeProcess.pid}-${Date.now()}`;
+	nodeFs.writeFileSync(temp, `${cipher}\n`, { mode: 0o600 });
+	nodeFs.renameSync(temp, file);
 	return file;
 }
 

@@ -7,8 +7,7 @@
  * config.json, never in the vault. A success removes the file, so an ordinary
  * install carries no extra state.
  */
-import { existsSync, readFileSync, rmSync } from 'node:fs';
-import path from 'node:path';
+import { nodeFs, nodePath } from '../src/nodeRuntime';
 import { appDir } from './config';
 import { writeFileAtomic } from './atomic';
 
@@ -29,7 +28,7 @@ export const BACKOFF_MAX_MS = 2 * 60 * 60_000;
 const STATE_FILE = 'runner-state.json';
 
 export function runnerStatePath(): string {
-	return path.join(appDir(), STATE_FILE);
+	return nodePath.join(appDir(), STATE_FILE);
 }
 
 function emptyState(): RunnerState {
@@ -39,9 +38,9 @@ function emptyState(): RunnerState {
 /** The persisted state, or empty defaults. A corrupt file is ignored. */
 export function readRunnerState(): RunnerState {
 	const file = runnerStatePath();
-	if (!existsSync(file)) return emptyState();
+	if (!nodeFs.existsSync(file)) return emptyState();
 	try {
-		const raw: unknown = JSON.parse(readFileSync(file, 'utf8'));
+		const raw: unknown = JSON.parse(nodeFs.readFileSync(file, 'utf8'));
 		if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return emptyState();
 		const record = raw as Record<string, unknown>;
 		const failures =
@@ -78,7 +77,7 @@ export function recordFailure(state: RunnerState, now: number = Date.now()): Run
 /** A run succeeded (ok or warn): forget the penalty. */
 export function clearFailures(): void {
 	try {
-		if (existsSync(runnerStatePath())) rmSync(runnerStatePath());
+		if (nodeFs.existsSync(runnerStatePath())) nodeFs.rmSync(runnerStatePath());
 	} catch {
 		// A leftover state file only causes one extra wait; never fail a run.
 	}

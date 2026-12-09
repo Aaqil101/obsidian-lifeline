@@ -5,9 +5,7 @@
  * which vault to sync, which OAuth client to use, and where the text log goes.
  * Secrets live in `credentials.dat` next to it, never here.
  */
-import { appendFileSync, existsSync, readFileSync, readdirSync, statSync, type Dirent } from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { nodeFs, nodeOs, nodePath, nodeProcess, type DirentLike } from '../src/nodeRuntime';
 import { writeFileAtomic } from './atomic';
 
 export const APP_DIR_NAME = 'lifeline-sync';
@@ -39,22 +37,22 @@ export interface RunnerConfig {
 export function appDir(): string {
 	// LIFELINE_SYNC_HOME keeps tests and portable installs out of the real
 	// %APPDATA% folder. A user who sets it owns the whole folder.
-	const override = process.env.LIFELINE_SYNC_HOME;
-	if (override) return path.resolve(override);
-	const roaming = process.env.APPDATA ?? path.join(os.homedir(), 'AppData', 'Roaming');
-	return path.join(roaming, APP_DIR_NAME);
+	const override = nodeProcess.env.LIFELINE_SYNC_HOME;
+	if (override) return nodePath.resolve(override);
+	const roaming = nodeProcess.env.APPDATA ?? nodePath.join(nodeOs.homedir(), 'AppData', 'Roaming');
+	return nodePath.join(roaming, APP_DIR_NAME);
 }
 
 export function configPath(): string {
-	return path.join(appDir(), CONFIG_FILE);
+	return nodePath.join(appDir(), CONFIG_FILE);
 }
 
 export function credentialsPath(): string {
-	return path.join(appDir(), CREDENTIALS_FILE);
+	return nodePath.join(appDir(), CREDENTIALS_FILE);
 }
 
 export function defaultLogPath(): string {
-	return path.join(appDir(), LOG_FILE);
+	return nodePath.join(appDir(), LOG_FILE);
 }
 
 /**
@@ -63,29 +61,29 @@ export function defaultLogPath(): string {
  * under every top-level folder instead of assuming a particular name.
  */
 export function findPluginDir(vaultPath: string): string | null {
-	const root = path.resolve(vaultPath);
-	let entries: Dirent[];
+	const root = nodePath.resolve(vaultPath);
+	let entries: DirentLike[];
 	try {
-		entries = readdirSync(root, { withFileTypes: true });
+		entries = nodeFs.readdirSync(root, { withFileTypes: true });
 	} catch {
 		return null;
 	}
 	for (const entry of entries) {
 		if (!entry.isDirectory()) continue;
-		const candidate = path.join(root, entry.name, 'plugins', 'lifeline');
-		if (existsSync(path.join(candidate, 'manifest.json'))) return candidate;
+		const candidate = nodePath.join(root, entry.name, 'plugins', 'lifeline');
+		if (nodeFs.existsSync(nodePath.join(candidate, 'manifest.json'))) return candidate;
 	}
 	return null;
 }
 
 /** The config folder name behind a plugin folder path. */
 export function configDirName(pluginDir: string): string {
-	return path.basename(path.dirname(path.dirname(path.resolve(pluginDir))));
+	return nodePath.basename(nodePath.dirname(nodePath.dirname(nodePath.resolve(pluginDir))));
 }
 
 /** The plugin folder inside the configured vault. */
 export function resolvePluginDir(config: RunnerConfig): string {
-	if (config.pluginDir) return path.resolve(config.pluginDir);
+	if (config.pluginDir) return nodePath.resolve(config.pluginDir);
 	const found = findPluginDir(config.vaultPath);
 	if (found) return found;
 	throw new ConfigError(
@@ -96,7 +94,7 @@ export function resolvePluginDir(config: RunnerConfig): string {
 
 /** Text log for runs that happen while Obsidian is closed. */
 export function resolveLogPath(config: RunnerConfig): string {
-	return config.logPath ? path.resolve(config.logPath) : defaultLogPath();
+	return config.logPath ? nodePath.resolve(config.logPath) : defaultLogPath();
 }
 
 function asString(value: unknown): string {
@@ -106,14 +104,14 @@ function asString(value: unknown): string {
 /** Read and validate `config.json`. Throws ConfigError with next steps. */
 export function loadConfig(): RunnerConfig {
 	const file = configPath();
-	if (!existsSync(file)) {
+	if (!nodeFs.existsSync(file)) {
 		throw new ConfigError(
 			`No runner configuration at ${file}. Run "lifeline-sync login" first, or pass --vault to create one.`,
 		);
 	}
 	let raw: unknown;
 	try {
-		raw = JSON.parse(readFileSync(file, 'utf8'));
+		raw = JSON.parse(nodeFs.readFileSync(file, 'utf8'));
 	} catch {
 		throw new ConfigError(`Could not read ${file}. Fix or delete it, then run "lifeline-sync login".`);
 	}
@@ -129,22 +127,22 @@ export function loadConfig(): RunnerConfig {
 	if (!clientId) {
 		throw new ConfigError(`${file} has no clientId. Run "lifeline-sync login" to set it.`);
 	}
-	const config: RunnerConfig = { vaultPath: path.resolve(vaultPath), clientId };
+	const config: RunnerConfig = { vaultPath: nodePath.resolve(vaultPath), clientId };
 	const pluginDir = asString(record.pluginDir);
-	if (pluginDir) config.pluginDir = path.resolve(pluginDir);
+	if (pluginDir) config.pluginDir = nodePath.resolve(pluginDir);
 	const logPath = asString(record.logPath);
-	if (logPath) config.logPath = path.resolve(logPath);
+	if (logPath) config.logPath = nodePath.resolve(logPath);
 	if (record.skipWhenObsidianRuns === false) config.skipWhenObsidianRuns = false;
 	return config;
 }
 
 export function saveConfig(config: RunnerConfig): void {
 	const payload: RunnerConfig = {
-		vaultPath: path.resolve(config.vaultPath),
+		vaultPath: nodePath.resolve(config.vaultPath),
 		clientId: config.clientId,
 	};
-	if (config.pluginDir) payload.pluginDir = path.resolve(config.pluginDir);
-	if (config.logPath) payload.logPath = path.resolve(config.logPath);
+	if (config.pluginDir) payload.pluginDir = nodePath.resolve(config.pluginDir);
+	if (config.logPath) payload.logPath = nodePath.resolve(config.logPath);
 	if (config.skipWhenObsidianRuns === false) payload.skipWhenObsidianRuns = false;
 	writeFileAtomic(configPath(), `${JSON.stringify(payload, null, '\t')}\n`);
 }
@@ -165,11 +163,11 @@ function logTimestamp(date: Date): string {
 export function appendLog(target: string, message: string): void {
 	const line = `[${logTimestamp(new Date())}] ${message}\n`;
 	try {
-		if (existsSync(target) && statSync(target).size > LOG_ROTATE_BYTES) {
-			writeFileAtomic(`${target}.1`, readFileSync(target, 'utf8'));
+		if (nodeFs.existsSync(target) && nodeFs.statSync(target).size > LOG_ROTATE_BYTES) {
+			writeFileAtomic(`${target}.1`, nodeFs.readFileSync(target, 'utf8'));
 			writeFileAtomic(target, '');
 		}
-		appendFileSync(target, line, 'utf8');
+		nodeFs.appendFileSync(target, line, 'utf8');
 	} catch {
 		// Logging must never be the reason a sync fails.
 	}

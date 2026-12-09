@@ -9,8 +9,7 @@
  * The plugin is desktop-only and already uses Node's `http` module for its
  * loopback OAuth flow, so `child_process` is available in the same context.
  */
-import { spawnSync } from 'child_process';
-import path from 'path';
+import { nodeChild, nodePath, nodeProcess } from './nodeRuntime';
 
 export class DpapiError extends Error {
 	constructor(message: string) {
@@ -40,23 +39,23 @@ const DECRYPT_SCRIPT = [
  * only its own module folders.
  */
 function powershell(script: string, input: string): string {
-	if (process.platform !== 'win32') {
+	if (nodeProcess.platform !== 'win32') {
 		throw new DpapiError('Windows DPAPI is only available on Windows.');
 	}
-	const systemRoot = process.env.SystemRoot ?? 'C:\\Windows';
-	const programFiles = process.env.ProgramFiles ?? 'C:\\Program Files';
+	const systemRoot = nodeProcess.env.SystemRoot ?? 'C:\\Windows';
+	const programFiles = nodeProcess.env.ProgramFiles ?? 'C:\\Program Files';
 	const psModulePath = [
-		path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'Modules'),
-		path.join(programFiles, 'WindowsPowerShell', 'Modules'),
+		nodePath.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'Modules'),
+		nodePath.join(programFiles, 'WindowsPowerShell', 'Modules'),
 	].join(';');
-	const result = spawnSync(
+	const result = nodeChild.spawnSync(
 		'powershell.exe',
 		['-NoProfile', '-NonInteractive', '-Command', script],
 		{
 			input,
 			encoding: 'utf8',
 			windowsHide: true,
-			env: { ...process.env, PSModulePath: psModulePath },
+			env: { ...nodeProcess.env, PSModulePath: psModulePath },
 		},
 	);
 	if (result.error) {

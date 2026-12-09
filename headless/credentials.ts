@@ -13,9 +13,8 @@
  * These credentials are the runner's own. The runner never reads Obsidian's
  * keychain; only the plugin's explicit export command does that.
  */
-import { existsSync, readFileSync, rmSync } from 'node:fs';
-import path from 'node:path';
 import { decryptDpapi, encryptDpapi } from '../src/dpapi';
+import { nodeFs, nodePath } from '../src/nodeRuntime';
 import { ConfigError, appDir, credentialsPath } from './config';
 import { writeFileAtomic } from './atomic';
 
@@ -39,12 +38,12 @@ function asConfigError(err: unknown): ConfigError {
 }
 
 export function clientImportPath(): string {
-	return path.join(appDir(), CLIENT_IMPORT_FILE);
+	return nodePath.join(appDir(), CLIENT_IMPORT_FILE);
 }
 
 /** Whether a credentials file exists. Does not prove it can be decrypted. */
 export function hasCredentials(): boolean {
-	return existsSync(credentialsPath());
+	return nodeFs.existsSync(credentialsPath());
 }
 
 /**
@@ -54,10 +53,10 @@ export function hasCredentials(): boolean {
  */
 export function readCredentials(): StoredCredentials | null {
 	const file = credentialsPath();
-	if (!existsSync(file)) return null;
+	if (!nodeFs.existsSync(file)) return null;
 	let plain: string;
 	try {
-		plain = decryptDpapi(readFileSync(file, 'utf8'));
+		plain = decryptDpapi(nodeFs.readFileSync(file, 'utf8'));
 	} catch (err) {
 		throw asConfigError(err);
 	}
@@ -98,10 +97,10 @@ export function writeCredentials(credentials: StoredCredentials): void {
  */
 export function readClientImport(): ImportedClient | null {
 	const file = clientImportPath();
-	if (!existsSync(file)) return null;
+	if (!nodeFs.existsSync(file)) return null;
 	let plain: string;
 	try {
-		plain = decryptDpapi(readFileSync(file, 'utf8'));
+		plain = decryptDpapi(nodeFs.readFileSync(file, 'utf8'));
 	} catch (err) {
 		throw asConfigError(err);
 	}
@@ -127,7 +126,7 @@ export function readClientImport(): ImportedClient | null {
 export function clearClientImport(): void {
 	const file = clientImportPath();
 	try {
-		if (existsSync(file)) rmSync(file, { force: true });
+		if (nodeFs.existsSync(file)) nodeFs.rmSync(file, { force: true });
 	} catch {
 		// A leftover import only means the next login can try it again.
 	}

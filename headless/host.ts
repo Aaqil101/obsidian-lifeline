@@ -8,8 +8,7 @@
  * interfaces is a separate refactor; the runner keeps the cast in one place
  * and the build type-checks every module it imports.
  */
-import { existsSync, readFileSync, rmSync } from 'node:fs';
-import path from 'node:path';
+import { nodeFs, nodePath } from '../src/nodeRuntime';
 import type { DataAdapter } from 'obsidian';
 import {
 	DEFAULT_SETTINGS,
@@ -37,13 +36,13 @@ export interface PluginManifest {
 }
 
 export function readPluginManifest(pluginDir: string): PluginManifest {
-	const file = path.join(pluginDir, 'manifest.json');
-	if (!existsSync(file)) {
+	const file = nodePath.join(pluginDir, 'manifest.json');
+	if (!nodeFs.existsSync(file)) {
 		throw new ConfigError(`No manifest.json in ${pluginDir}. Is the Lifeline plugin installed there?`);
 	}
 	let raw: unknown;
 	try {
-		raw = JSON.parse(readFileSync(file, 'utf8'));
+		raw = JSON.parse(nodeFs.readFileSync(file, 'utf8'));
 	} catch {
 		throw new ConfigError(`Could not read ${file}.`);
 	}
@@ -58,15 +57,15 @@ export function readPluginManifest(pluginDir: string): PluginManifest {
 
 /** Plugin settings from data.json, with defaults and the pure normalizers. */
 export function loadRunnerSettings(pluginDir: string): LifelineSettings {
-	const file = path.join(pluginDir, 'data.json');
-	if (!existsSync(file)) {
+	const file = nodePath.join(pluginDir, 'data.json');
+	if (!nodeFs.existsSync(file)) {
 		throw new ConfigError(
 			`No data.json in ${pluginDir}. Open Obsidian, configure Lifeline, then run this again.`,
 		);
 	}
 	let raw: Partial<LifelineSettings>;
 	try {
-		raw = JSON.parse(readFileSync(file, 'utf8')) as Partial<LifelineSettings>;
+		raw = JSON.parse(nodeFs.readFileSync(file, 'utf8')) as Partial<LifelineSettings>;
 	} catch {
 		throw new ConfigError(`Could not read ${file}. Fix it in Obsidian or restore a backup.`);
 	}
@@ -95,19 +94,19 @@ export function loadRunnerSettings(pluginDir: string): LifelineSettings {
 
 /** Put an absolute path inside the vault, or fail loudly. */
 export function toVaultRelative(vault: FsVault, absolute: string): string {
-	const relative = path.relative(vault.root, absolute);
-	if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
+	const relative = nodePath.relative(vault.root, absolute);
+	if (!relative || relative.startsWith('..') || nodePath.isAbsolute(relative)) {
 		throw new ConfigError(`The plugin folder must be inside the vault: ${absolute}`);
 	}
-	return relative.split(path.sep).join('/');
+	return relative.split(nodePath.sep).join('/');
 }
 
 /** The part of state a due check needs, without loading the full archive. */
 export function readLastSuccessAt(pluginDir: string): number | null {
-	const file = path.join(pluginDir, 'state', 'runtime.json');
-	if (!existsSync(file)) return null;
+	const file = nodePath.join(pluginDir, 'state', 'runtime.json');
+	if (!nodeFs.existsSync(file)) return null;
 	try {
-		const raw: unknown = JSON.parse(readFileSync(file, 'utf8'));
+		const raw: unknown = JSON.parse(nodeFs.readFileSync(file, 'utf8'));
 		if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
 		const value = (raw as Record<string, unknown>).lastSuccessAt;
 		return typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -196,7 +195,7 @@ export async function buildRunnerHost(
 				// runner has no UI to ask, so a generated companion file is
 				// removed outright.
 				async trashFile(file: TFile): Promise<void> {
-					rmSync(file.fsPath, { force: true });
+					nodeFs.rmSync(file.fsPath, { force: true });
 				},
 			},
 		},
@@ -207,7 +206,7 @@ export async function buildRunnerHost(
 			// Match Obsidian's `saveData` layout exactly: two spaces and no
 			// trailing newline. Tab indentation here made every runner write
 			// show up as a whole-file diff in a vault that tracks data.json.
-			writeFileAtomic(path.join(pluginDirAbs, 'data.json'), JSON.stringify(settings, null, 2));
+			writeFileAtomic(nodePath.join(pluginDirAbs, 'data.json'), JSON.stringify(settings, null, 2));
 		},
 		async savePlaylists(): Promise<void> {
 			await stateStore.savePlaylists(state);

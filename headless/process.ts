@@ -2,12 +2,12 @@
  * Windows process checks. The runner must never write while Obsidian is open:
  * the plugin's own poll owns the vault then, and two writers would race.
  */
-import { execFileSync } from 'node:child_process';
+import { nodeChild } from '../src/nodeRuntime';
 
 /** True when any Obsidian.exe is running for the current user session. */
 export function isObsidianRunning(): boolean {
 	try {
-		const output = execFileSync(
+		const output = nodeChild.execFileSync(
 			'tasklist.exe',
 			['/FI', 'IMAGENAME eq Obsidian.exe', '/NH', '/FO', 'CSV'],
 			{ encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] },

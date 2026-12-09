@@ -5,12 +5,9 @@
  * stays a console command: loopback listener, browser consent, secret typed
  * with echo off, then DPAPI storage. The plugin's keychain is never read.
  */
-import { spawn } from 'node:child_process';
-import { createServer, type Server } from 'node:http';
-import { existsSync } from 'node:fs';
-import path from 'node:path';
-import { createInterface } from 'node:readline/promises';
 import { buildAuthUrl, exchangeAuthorizationCode } from '../src/oauth';
+import { nodeChild, nodeFs, nodePath, nodeProcess } from '../src/nodeRuntime';
+import { nodeHttp, nodeReadline, type LoopbackServer } from './nodeLogin';
 import {
 	ConfigError,
 	findPluginDir,
@@ -31,7 +28,7 @@ import {
 const FLOW_TIMEOUT_MS = 5 * 60_000;
 
 async function promptText(question: string): Promise<string> {
-	const rl = createInterface({ input: process.stdin, output: process.stdout });
+	const rl = nodeReadline.createInterface({ input: nodeProcess.stdin, output: nodeProcess.stdout });
 	try {
 		return (await rl.question(question)).trim();
 	} finally {
@@ -41,10 +38,10 @@ async function promptText(question: string): Promise<string> {
 
 /** Console prompt that prints stars instead of the typed secret. */
 function promptHidden(question: string): Promise<string> {
-	const stdin = process.stdin;
+	const stdin = nodeProcess.stdin;
 	if (!stdin.isTTY) return promptText(question);
 	return new Promise((resolve, reject) => {
-		process.stdout.write(question);
+		nodeProcess.stdout.write(question);
 		stdin.setRawMode(true);
 		stdin.resume();
 		stdin.setEncoding('utf8');
@@ -58,25 +55,25 @@ function promptHidden(question: string): Promise<string> {
 			for (const ch of chunk) {
 				if (ch === '\r' || ch === '\n') {
 					cleanup();
-					process.stdout.write('\n');
+					nodeProcess.stdout.write('\n');
 					resolve(value);
 					return;
 				}
 				if (ch === '\u0003') {
 					cleanup();
-					process.stdout.write('\n');
+					nodeProcess.stdout.write('\n');
 					reject(new Error('Cancelled.'));
 					return;
 				}
 				if (ch === '\u007f' || ch === '\b') {
 					if (value) {
 						value = value.slice(0, -1);
-						process.stdout.write('\b \b');
+						nodeProcess.stdout.write('\b \b');
 					}
 					continue;
 				}
 				value += ch;
-				process.stdout.write('*');
+				nodeProcess.stdout.write('*');
 			}
 		};
 		stdin.on('data', onData);
@@ -87,7 +84,7 @@ function openBrowser(url: string): void {
 	try {
 		// explorer.exe hands the URL to the default browser without going
 		// through cmd.exe, whose `&` handling would truncate the query string.
-		spawn('explorer.exe', [url], {
+		nodeChild.spawn('explorer.exe', [url], {
 			detached: true,
 			stdio: 'ignore',
 			windowsHide: true,
@@ -103,7 +100,7 @@ function authorize(clientId: string, clientSecret: string): Promise<string> {
 		let settled = false;
 		let redirectUri = '';
 		let timer: ReturnType<typeof setTimeout> | null = null;
-		let server: Server | null = null;
+		let server: LoopbackServer | null = null;
 		const finish = (fn: () => void): void => {
 			if (settled) return;
 			settled = true;
@@ -115,7 +112,7 @@ function authorize(clientId: string, clientSecret: string): Promise<string> {
 			fn();
 		};
 
-		server = createServer((req, res) => {
+		server = nodeHttp.createServer((req, res) => {
 			const url = new URL(req.url ?? '/', 'http://127.0.0.1');
 			if (url.pathname !== '/callback') {
 				res.writeHead(404);
@@ -200,19 +197,19 @@ export async function runLogin(options: LoginOptions = {}): Promise<void> {
 		options.vaultPath ??
 		existing?.vaultPath ??
 		(await promptText('Vault path (the folder containing your Obsidian config folder): '));
-	const vaultPath = path.resolve(vaultAnswer.trim() || '.');
-	if (!existsSync(vaultPath)) {
+	const vaultPath = nodePath.resolve(vaultAnswer.trim() || '.');
+	if (!nodeFs.existsSync(vaultPath)) {
 		throw new ConfigError(`Vault not found: ${vaultPath}`);
 	}
 	const pluginDir = options.pluginDir ?? existing?.pluginDir ?? findPluginDir(vaultPath);
-	const customPluginDir = pluginDir ? path.resolve(pluginDir) : null;
+	const customPluginDir = pluginDir ? nodePath.resolve(pluginDir) : null;
 	if (!customPluginDir) {
 		throw new ConfigError(
 			`${vaultPath} does not contain the Lifeline plugin. Install it, or pass --plugin-dir ` +
 				'pointing at its plugins/lifeline folder.',
 		);
 	}
-	if (!existsSync(path.join(customPluginDir, 'manifest.json'))) {
+	if (!nodeFs.existsSync(nodePath.join(customPluginDir, 'manifest.json'))) {
 		throw new ConfigError(`No manifest.json in ${customPluginDir}. Is the plugin installed there?`);
 	}
 

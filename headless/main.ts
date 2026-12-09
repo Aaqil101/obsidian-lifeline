@@ -9,8 +9,7 @@
  * Exit codes: 0 ok or skipped, 1 sync failed, 2 configuration or check failed.
  * Task Scheduler restarts on 1 and 2.
  */
-import { existsSync } from 'node:fs';
-import path from 'node:path';
+import { nodeFs, nodePath, nodeProcess } from '../src/nodeRuntime';
 import type { DataAdapter } from 'obsidian';
 import { StateStore } from '../src/stateStore';
 import type { SyncRunResult } from '../src/types';
@@ -133,7 +132,7 @@ async function runCheck(config: RunnerConfig): Promise<number> {
 	const vault = new FsVault(config.vaultPath, pluginDir ? configDirName(pluginDir) : '');
 	let vaultOk = false;
 	try {
-		if (!existsSync(config.vaultPath)) throw new Error('path does not exist');
+		if (!nodeFs.existsSync(config.vaultPath)) throw new Error('path does not exist');
 		vaultOk = true;
 		add(true, `vault: ${config.vaultPath}`);
 	} catch (err) {
@@ -308,8 +307,8 @@ async function main(argv: string[]): Promise<number> {
 	}
 
 	let config = loadConfig();
-	if (args.vault) config = { ...config, vaultPath: path.resolve(args.vault) };
-	if (args.pluginDir) config = { ...config, pluginDir: path.resolve(args.pluginDir) };
+	if (args.vault) config = { ...config, vaultPath: nodePath.resolve(args.vault) };
+	if (args.pluginDir) config = { ...config, pluginDir: nodePath.resolve(args.pluginDir) };
 	const logTarget = resolveLogPath(config);
 	setNoticeSink((message) => appendLog(logTarget, `notice: ${message}`));
 
@@ -325,9 +324,9 @@ async function main(argv: string[]): Promise<number> {
 	}
 }
 
-main(process.argv.slice(2))
+main(nodeProcess.argv.slice(2))
 	.then((code) => {
-		process.exitCode = code;
+		nodeProcess.exitCode = code;
 	})
 	.catch((err: unknown) => {
 		if (err instanceof ConfigError) {
@@ -335,5 +334,5 @@ main(process.argv.slice(2))
 		} else {
 			console.error('Lifeline:', err instanceof Error ? (err.stack ?? err.message) : String(err));
 		}
-		process.exitCode = 2;
+		nodeProcess.exitCode = 2;
 	});

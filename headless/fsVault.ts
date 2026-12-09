@@ -7,14 +7,13 @@
  * with forward slashes, exactly like Obsidian's, and anything that resolves
  * outside the vault root is rejected.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, renameSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
+import { nodeFs, nodePath } from '../src/nodeRuntime';
 import { writeFileAtomic } from './atomic';
 
 /** True when a vault-relative path names an existing directory. */
 function isDirectory(fullPath: string): boolean {
 	try {
-		return statSync(fullPath).isDirectory();
+		return nodeFs.statSync(fullPath).isDirectory();
 	} catch {
 		return false;
 	}
@@ -22,13 +21,13 @@ function isDirectory(fullPath: string): boolean {
 
 function isFile(fullPath: string): boolean {
 	try {
-		return statSync(fullPath).isFile();
+		return nodeFs.statSync(fullPath).isFile();
 	} catch {
 		return false;
 	}
 }
 
-function toArrayBuffer(data: Buffer): ArrayBuffer {
+function toArrayBuffer(data: Uint8Array): ArrayBuffer {
 	const copy = new Uint8Array(data.byteLength);
 	copy.set(data);
 	return copy.buffer;
@@ -70,7 +69,7 @@ export class TFolder {
 		this.vault = vault;
 	}
 	get name(): string {
-		return this.path ? this.path.slice(this.path.lastIndexOf('/') + 1) : path.basename(this.fsPath);
+		return this.path ? this.path.slice(this.path.lastIndexOf('/') + 1) : nodePath.basename(this.fsPath);
 	}
 	get isRoot(): boolean {
 		return this.path === '';
@@ -89,11 +88,11 @@ export class FsAdapter {
 	}
 
 	async exists(target: string): Promise<boolean> {
-		return existsSync(this.resolve(target));
+		return nodeFs.existsSync(this.resolve(target));
 	}
 
 	async read(target: string): Promise<string> {
-		return readFileSync(this.resolve(target), 'utf8');
+		return nodeFs.readFileSync(this.resolve(target), 'utf8');
 	}
 
 	async write(target: string, data: string): Promise<void> {
@@ -101,20 +100,20 @@ export class FsAdapter {
 	}
 
 	async remove(target: string): Promise<void> {
-		rmSync(this.resolve(target), { force: false });
+		nodeFs.rmSync(this.resolve(target), { force: false });
 	}
 
 	async rename(from: string, to: string): Promise<void> {
 		const target = this.resolve(to);
-		mkdirSync(path.dirname(target), { recursive: true });
-		renameSync(this.resolve(from), target);
+		nodeFs.mkdirSync(nodePath.dirname(target), { recursive: true });
+		nodeFs.renameSync(this.resolve(from), target);
 	}
 
 	async list(folder: string): Promise<{ files: string[]; folders: string[] }> {
 		const full = this.resolve(folder);
 		const files: string[] = [];
 		const folders: string[] = [];
-		for (const entry of readdirSync(full, { withFileTypes: true })) {
+		for (const entry of nodeFs.readdirSync(full, { withFileTypes: true })) {
 			const relative = folder ? `${folder}/${entry.name}` : entry.name;
 			if (entry.isDirectory()) folders.push(relative);
 			else files.push(relative);
@@ -123,17 +122,17 @@ export class FsAdapter {
 	}
 
 	async readBinary(target: string): Promise<ArrayBuffer> {
-		return toArrayBuffer(readFileSync(this.resolve(target)));
+		return toArrayBuffer(nodeFs.readFileSync(this.resolve(target)));
 	}
 
 	async writeBinary(target: string, data: ArrayBuffer): Promise<void> {
 		const full = this.resolve(target);
-		mkdirSync(path.dirname(full), { recursive: true });
-		writeFileSync(full, Buffer.from(new Uint8Array(data)));
+		nodeFs.mkdirSync(nodePath.dirname(full), { recursive: true });
+		nodeFs.writeFileSync(full, new Uint8Array(data));
 	}
 
 	async mkdir(target: string): Promise<void> {
-		mkdirSync(this.resolve(target), { recursive: true });
+		nodeFs.mkdirSync(this.resolve(target), { recursive: true });
 	}
 }
 
@@ -151,9 +150,9 @@ export class FsVault {
 	/** Strip Obsidian's path decoration and reject escapes above the root. */
 	resolvePath(vaultPath: string): string {
 		const cleaned = normalizeVaultPath(vaultPath);
-		const full = path.resolve(this.root, ...cleaned.split('/').filter(Boolean));
-		const relative = path.relative(this.root, full);
-		if (relative.startsWith('..') || path.isAbsolute(relative)) {
+		const full = nodePath.resolve(this.root, ...cleaned.split('/').filter(Boolean));
+		const relative = nodePath.relative(this.root, full);
+		if (relative.startsWith('..') || nodePath.isAbsolute(relative)) {
 			throw new Error(`Path escapes the vault: ${vaultPath}`);
 		}
 		return full;
@@ -166,9 +165,9 @@ export class FsVault {
 
 	childrenOf(folder: TFolder): Array<TFile | TFolder> {
 		const children: Array<TFile | TFolder> = [];
-		for (const entry of readdirSync(folder.fsPath, { withFileTypes: true })) {
+		for (const entry of nodeFs.readdirSync(folder.fsPath, { withFileTypes: true })) {
 			const childPath = folder.path ? `${folder.path}/${entry.name}` : entry.name;
-			const childFull = path.join(folder.fsPath, entry.name);
+			const childFull = nodePath.join(folder.fsPath, entry.name);
 			children.push(
 				entry.isDirectory()
 					? new TFolder(childPath, childFull, this)
@@ -196,7 +195,7 @@ export class FsVault {
 	}
 
 	async cachedRead(file: TFile): Promise<string> {
-		return readFileSync(file.fsPath, 'utf8');
+		return nodeFs.readFileSync(file.fsPath, 'utf8');
 	}
 
 	async create(vaultPath: string, data: string): Promise<TFile> {
@@ -207,7 +206,7 @@ export class FsVault {
 
 	async createFolder(vaultPath: string): Promise<TFolder> {
 		const full = this.resolvePath(vaultPath);
-		mkdirSync(full, { recursive: true });
+		nodeFs.mkdirSync(full, { recursive: true });
 		return new TFolder(normalizeVaultPath(vaultPath), full, this);
 	}
 
