@@ -26,7 +26,7 @@ jobs:
                   $tools = Join-Path $env:RUNNER_TEMP 'autohotkey'
                   New-Item -ItemType Directory -Force -Path $tools | Out-Null
 
-                  Invoke-WebRequest -Uri 'https://www.autohotkey.com/download/ahk-v2.zip' -OutFile "$tools\ahk-v2.zip"
+                  Invoke-WebRequest -Uri 'https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.33/AutoHotkey_2.0.33.zip' -OutFile "$tools\ahk-v2.zip"
                   Expand-Archive -LiteralPath "$tools\ahk-v2.zip" -DestinationPath "$tools\v2" -Force
 
                   $compiler = 'https://github.com/AutoHotkey/Ahk2Exe/releases/download/Ahk2Exe1.1.37.02a2/Ahk2Exe1.1.37.02a2.zip'
