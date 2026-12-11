@@ -3,7 +3,9 @@ name: Release Obsidian plugin
 on:
     push:
         tags:
-            - '*'
+            # Plugin version tags only. The runner-<version> tag is created by
+            # the release job and must not start another plugin release.
+            - '[0-9]*'
 
 jobs:
     runner:
@@ -112,5 +114,33 @@ jobs:
                   gh release create "$tag" \
                     --title="$tag" \
                     --draft \
-                    main.js manifest.json ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }} \
-                    dist/Lifeline-Sync-Setup-*
+                    main.js manifest.json ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }}
+
+            - name: Publish the runner release
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  version=$(node -p "require('./manifest.json').version")
+                  tag="runner-$version"
+
+                  cat > runner-notes.md <<EOF
+                  Optional Windows background runner for Lifeline $version.
+
+                  - Install the Lifeline $version plugin first.
+                  - Run lifeline-sync.exe login and enter the OAuth client ID and secret when prompted.
+                  - The setup is unsigned, so SmartScreen may warn on first run.
+                  - Setup and removal: https://github.com/${{ github.repository }}/wiki/Background-sync
+                  EOF
+
+                  if gh release view "$tag" >/dev/null 2>&1; then
+                    gh release upload "$tag" dist/Lifeline-Sync-Setup-* --clobber
+                    gh release edit "$tag" --notes-file runner-notes.md
+                  else
+                    gh release create "$tag" \
+                      --title="Lifeline Sync runner $version" \
+                      --draft \
+                      --prerelease \
+                      --target "$GITHUB_SHA" \
+                      --notes-file runner-notes.md \
+                      dist/Lifeline-Sync-Setup-*
+                  fi
