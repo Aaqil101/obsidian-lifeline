@@ -8,8 +8,9 @@ Before installing
 -----------------
 1. Install the Lifeline plugin in Obsidian.
 2. Connect Google in the plugin and run one sync.
-3. Run "Export Google client for background sync" from the Obsidian command
-   palette, so the runner can reuse your OAuth client.
+3. Have the OAuth client ID and secret from Google Cloud ready. The
+   runner's login asks for them in the terminal that opens, with input
+   hidden, and stores them encrypted for your Windows user.
 
 After installing
 ----------------
