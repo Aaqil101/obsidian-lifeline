@@ -29,6 +29,7 @@ import {
 	readLastSuccessAt,
 	readPluginManifest,
 	toVaultRelative,
+	type RunnerHost,
 } from './host';
 import { runLogin } from './login';
 import { setNoticeSink } from './obsidianShim';
@@ -257,7 +258,17 @@ async function runSyncCommand(
 		writeOut(`Not due until ${new Date(dueAt).toLocaleString()}.`);
 		return 0;
 	}
-	const host = await buildRunnerHost(config, VERSION);
+	let host: RunnerHost;
+	try {
+		host = await buildRunnerHost(config, VERSION);
+	} catch (err) {
+		if (err instanceof ConfigError) {
+			console.error(`Lifeline: ${err.message}`);
+			appendLog(logTarget, `error: ${err.message}`);
+			return 2;
+		}
+		throw err;
+	}
 	if (host.stateLoadError) {
 		console.error(host.stateLoadError);
 		appendLog(logTarget, `error: ${host.stateLoadError}`);

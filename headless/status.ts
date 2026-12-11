@@ -145,6 +145,9 @@ export function formatTray(status: RunnerStatus): string {
 		: `Next: ${formatClock(status.dueAt ?? Date.now())} (${formatRemaining((status.dueAt ?? Date.now()) - Date.now())})`;
 	const obsidian = status.obsidianRunning ? 'Obsidian on' : 'Obsidian off';
 	const lines = [`${first}\n${next} - ${obsidian}`];
+	if (status.version !== status.pluginVersion) {
+		lines.push(`Version mismatch: runner ${status.version}, plugin ${status.pluginVersion}`);
+	}
 	if (status.backoffUntil) {
 		lines.push(`Backoff until ${formatClock(status.backoffUntil)}`);
 	}
