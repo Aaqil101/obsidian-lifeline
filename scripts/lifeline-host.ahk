@@ -115,11 +115,16 @@ RefreshStatus() {
 
 RunCapture(command, &outputText) {
     global appDir
+    tmp := A_Temp "\lifeline-status-" A_TickCount ".txt"
     try {
-        code := RunWait(command, appDir, "Hide", &output)
-        outputText := Trim(output)
+        ; RunWait's fourth parameter is the process ID, not stdout, so route
+        ; the runner's output through a temp file for the tray tooltip.
+        code := RunWait(A_ComSpec ' /c "' command ' > "' tmp '" 2>&1"', appDir, "Hide")
+        outputText := FileExist(tmp) ? Trim(FileRead(tmp, "UTF-8")) : ""
+        try FileDelete(tmp)
         return code
     } catch {
+        try FileDelete(tmp)
         outputText := ""
         return -1
     }
