@@ -7,7 +7,7 @@ Two files make it up:
 - `lifeline-sync.exe`, a single executable that contains Node and the shared sync engine.
 - `lifeline-sync-host.exe`, a compiled AutoHotkey v2 tray host that ticks every minute and starts the runner.
 
-The ready-made setup is published on the [Releases](https://github.com/Aaqil101/obsidian-lifeline/releases) page as `Lifeline-Sync-Setup-<version>.exe`, attached to the same release as the plugin. Download it there, or build it from source.
+The ready-made setup is published on the [Releases](https://github.com/Aaqil101/obsidian-lifeline/releases) page as `Lifeline-Sync-Setup-<version>.exe`, on the matching `runner-<version>` pre-release. The plugin release keeps only `main.js`, `manifest.json`, and `styles.css`. Download the setup there, or build it from source.
 
 The runner reads the plugin's own `data.json`, `state/` folder, `manifest.json`, and `sync-log.json`, so both hosts write the same notes and state. It skips whenever Obsidian is running, because the plugin's own poll owns the vault then.
 
@@ -22,12 +22,11 @@ The runner reads the plugin's own `data.json`, `state/` folder, `manifest.json`,
 ## Install the Runner
 
 1. Configure Lifeline in Obsidian and run one sync, so `data.json` and `state/` exist.
-2. Run **Export Google client for background sync** from the Obsidian command palette. It writes a DPAPI-encrypted `client-import.dat` with only the client ID and secret. `login` uses it once, then deletes it after a successful connection; the refresh token is never exported.
-3. Download `Lifeline-Sync-Setup-<version>.exe` from [Releases](https://github.com/Aaqil101/obsidian-lifeline/releases). Use the release whose version matches the installed plugin.
-4. Run the setup. It installs to `C:\Program Files\Lifeline Sync`, registers the logon task, and offers **Connect Google now**; leave it checked to finish `login` in the terminal that opens. If no export exists, `login` asks for the client ID and secret with echo off.
-5. Check the tray icon. Its tooltip shows the last run and the next due time.
+2. Download `Lifeline-Sync-Setup-<version>.exe` from [Releases](https://github.com/Aaqil101/obsidian-lifeline/releases). Use the `runner-<version>` pre-release whose version matches the installed plugin.
+3. Run the setup. It installs to `C:\Program Files\Lifeline Sync`, registers the logon task, and offers **Connect Google now**; leave it checked to finish `login` in the terminal that opens. `login` asks for the OAuth client ID and secret with echo off when no stored credentials exist.
+4. Check the tray icon. Its tooltip shows the last run and the next due time.
 
-The setup is unsigned, so Windows shows **Unknown publisher** and SmartScreen may block it with **Windows protected your PC**. Choose **More info**, then **Run anyway**. Each release includes a `.sha256` file next to the setup if you want to verify the download.
+The setup is unsigned, so Windows shows **Unknown publisher** and SmartScreen may block it with **Windows protected your PC**. Choose **More info**, then **Run anyway**. The runner pre-release includes a `.sha256` file next to the setup if you want to verify the download.
 
 The task runs at logon with a two minute delay, restarts the host if it crashes, and has no execution time limit. It never runs a sync itself.
 
@@ -44,7 +43,7 @@ Use this for development, or when no setup is published for your plugin version.
 
    This writes `dist/lifeline-sync.exe`, `dist/lifeline-sync.cjs`, `dist/sea-config.json`, and, when Ahk2Exe is found, `dist/lifeline-sync-host.exe`. If it says Ahk2Exe was not found, install the compiler or set `AHK2EXE` to its path and run it again.
 
-2. Log in once from a terminal. A console is required for the consent and, when no export exists, for the secret prompt with echo off:
+2. Log in once from a terminal. A console is required for the consent and for the client ID and secret prompt with echo off:
 
    ```powershell
    .\dist\lifeline-sync.exe login --vault "C:\path\to\your\vault"
@@ -52,7 +51,7 @@ Use this for development, or when no setup is published for your plugin version.
 
    Login scans every top-level folder for the plugin's config folder, so a renamed one needs no extra flag. If it cannot find the plugin, add `--plugin-dir "C:\path\to\config\plugins\lifeline"`.
 
-   If Lifeline is already configured, run **Export Google client for background sync** first, and `login` uses that export instead of asking. The refresh token is never exported.
+   A `client-import.dat` from Lifeline 0.5.0 or earlier is used instead of asking and deleted after a successful connection. The refresh token is never exported.
 
 3. Validate the setup without touching the network:
 
@@ -87,7 +86,7 @@ The host only ticks. The runner decides whether the interval has elapsed, so the
 
 | Command | What it does |
 | --- | --- |
-| `login [--vault <path>] [--plugin-dir <path>]` | One-time OAuth; uses an exported client file when present, and stores the client secret and refresh token with DPAPI |
+| `login [--vault <path>] [--plugin-dir <path>]` | One-time OAuth; prompts for the client ID and secret, uses a legacy `client-import.dat` when present, and stores the client secret and refresh token with DPAPI |
 | `sync [--force]` | Runs the shared engine when due, or immediately with `--force` |
 | `status [--json\|--tray]` | Last run, due time, lock, Obsidian, credentials |
 | `check` | Vault, plugin folder, version, settings, state, credentials, lock |
@@ -103,7 +102,7 @@ Exit codes: `0` means ok, a warning, not due, or skipped. `1` means the sync fai
 | `%APPDATA%\lifeline-sync\credentials.dat` | Client secret and refresh token, encrypted with DPAPI for the current Windows user |
 | `%APPDATA%\lifeline-sync\lifeline.log` | Text log for runs while Obsidian is closed, rotated at 1 MB |
 | `%APPDATA%\lifeline-sync\runner-state.json` | Present only after a failed run: retry count and next attempt time |
-| `%APPDATA%\lifeline-sync\client-import.dat` | Temporary: client ID and secret exported from Obsidian, DPAPI-encrypted, deleted after a successful login |
+| `%APPDATA%\lifeline-sync\client-import.dat` | Legacy: client ID and secret from a 0.5.0 export, DPAPI-encrypted, deleted after a successful login |
 
 `config.json` holds no secrets. If you want the runner files somewhere else (a portable drive, a test folder), set `LIFELINE_SYNC_HOME` before running it.
 
@@ -120,7 +119,7 @@ The backoff lives in `%APPDATA%\lifeline-sync\runner-state.json`, because each r
 ## Security
 
 - Credentials are the runner's own and are encrypted with Windows DPAPI in the **CurrentUser** scope. The plugin's Obsidian keychain is never read by the runner.
-- The plugin can export the OAuth client ID and secret to the runner with the explicit **Export Google client for background sync** command. The export is DPAPI-encrypted and contains no refresh token; `login` deletes it after success.
+- The runner keeps its own OAuth client credentials and refresh token. The plugin never writes or reads the runner's credential files. A `client-import.dat` from 0.5.0 is consumed and deleted by `login`.
 - DPAPI CurrentUser needs you to be logged on, which is why the task runs at logon and not at boot.
 - The refresh token has the read-only `youtube.readonly` scope.
 - If your Google OAuth app is still in **Testing** mode, Google expires refresh tokens after 7 days. Publish the app, or run `login` again each week.

@@ -37,7 +37,7 @@ The keychain is per machine, so on a new machine you authenticate again.
 
 The standalone Windows runner described in [Background sync on Windows](Background-sync) keeps its own credentials in `%APPDATA%\lifeline-sync\credentials.dat`, encrypted with Windows DPAPI for the current user. The runner never reads Obsidian's keychain, and it skips whenever Obsidian is running.
 
-- The plugin can export only the OAuth client ID and secret with the explicit **Export Google client for background sync** command. The export is DPAPI-encrypted, and `login` deletes it after a successful connection.
+- The plugin no longer writes runner credentials. The runner's `login` asks for the OAuth client ID and secret directly, and a `client-import.dat` from 0.5.0 is consumed and deleted.
 - The plugin's refresh token is never exported. The runner gets its own during its one-time consent, so revoking or rotating one host's token cannot break the other.
 - The config file holds only a vault path, OAuth client ID, and log path, never a secret.
 - The runner's refresh token has the same read-only `youtube.readonly` scope.

@@ -183,8 +183,8 @@ export async function runLogin(options: LoginOptions = {}): Promise<void> {
 		// A missing or unreadable config is what login is for.
 	}
 
-	// The plugin's explicit export carries only the client ID and secret. Use
-	// it when present, but never let a broken export block the normal prompts.
+	// A client-import.dat from an earlier build carries only the client ID and
+	// secret. Use it when present, but never let a broken file block the prompts.
 	let imported: ImportedClient | null = null;
 	try {
 		imported = readClientImport();
@@ -242,7 +242,7 @@ export async function runLogin(options: LoginOptions = {}): Promise<void> {
 		skipWhenObsidianRuns: existing?.skipWhenObsidianRuns,
 	});
 
-	if (imported) writeOut('Using the OAuth client exported from Obsidian.');
+	if (imported) writeOut('Using the OAuth client from client-import.dat.');
 
 	writeOut(`\nVault: ${vaultPath}`);
 	writeOut(`Plugin folder: ${resolvePluginDir({ vaultPath, clientId, pluginDir: customPluginDir })}\n`);

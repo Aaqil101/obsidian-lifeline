@@ -158,7 +158,7 @@ npm run build:cli
 powershell -ExecutionPolicy Bypass -File .\scripts\install-task.ps1
 ```
 
-If Lifeline is already configured in Obsidian, run **Export Google client for background sync** from the command palette before `login`. The export holds only the client ID and secret, encrypted with Windows DPAPI, and `login` deletes it after a successful connection.
+`login` asks for the OAuth client ID and secret with echo off when no stored credentials exist. If you have a `client-import.dat` from Lifeline 0.5.0 or earlier, `login` consumes it and deletes it after a successful connection.
 
 For other Windows users, download `Lifeline-Sync-Setup-<version>.exe` from the [release](https://github.com/Aaqil101/obsidian-lifeline/releases) that matches the plugin version. The setup places the executables in `C:\Program Files\Lifeline Sync` and keeps settings, logs, and encrypted credentials in `%APPDATA%\lifeline-sync`. `npm run build:installer` builds the same setup locally, and the `install-task.ps1` path above remains the development route.
 

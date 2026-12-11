@@ -3,15 +3,15 @@
  *
  * `credentials.dat` holds one JSON object (`clientSecret` and `refreshToken`)
  * encrypted with Windows DPAPI in the CurrentUser scope. `client-import.dat`
- * holds a client ID and secret that the plugin exported; `login` consumes it
- * and deletes it after its own consent succeeds.
+ * holds a client ID and secret from an earlier build's export; `login`
+ * consumes it and deletes it after its own consent succeeds.
  *
  * Both use the shared helper in `src/dpapi.ts`, with the plaintext passed over
  * standard input. There is no plaintext fallback: if DPAPI is unavailable,
  * login fails.
  *
  * These credentials are the runner's own. The runner never reads Obsidian's
- * keychain; only the plugin's explicit export command does that.
+ * keychain.
  */
 import { decryptDpapi, encryptDpapi } from '../src/dpapi';
 import { nodeFs, nodePath } from '../src/nodeRuntime';
@@ -29,7 +29,7 @@ export interface ImportedClient {
 	clientSecret: string;
 }
 
-/** Must match `CLIENT_IMPORT_FILE` in `src/runnerExport.ts`. */
+/** The legacy export file written by Lifeline 0.5.0 and earlier. */
 export const CLIENT_IMPORT_FILE = 'client-import.dat';
 
 function asConfigError(err: unknown): ConfigError {

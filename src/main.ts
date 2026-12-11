@@ -3,7 +3,7 @@
  * commands, ribbon, status bar, and the automatic-sync poll. All feature
  * logic lives in the other modules (auth, youtubeApi, markdown, sync).
  */
-import { Notice, Platform, Plugin, TFile, normalizePath } from 'obsidian';
+import { Notice, Plugin, TFile, normalizePath } from 'obsidian';
 import { AuthManager } from './auth';
 import { DashboardBlock } from './dashboard/block';
 import { dashboardIncludesNote, normalizeDashboardMode } from './dashboard/mode';
@@ -21,7 +21,6 @@ import { adoptCatalog, mergeCatalog, runSync, writeDashboardNote, type SyncRunOp
 import { runLegacyMigration } from './migration';
 import { registerAutoSync } from './autoSync';
 import { clearPluginSyncLock } from './syncLock';
-import { exportRunnerClient } from './runnerExport';
 import { listOwnedPlaylists, listPlaylistsByIds, listSubscriptions, QuotaTracker } from './youtubeApi';
 import { isSystemPlaylistId } from './systemPlaylists';
 import {
@@ -251,25 +250,6 @@ export default class LifelinePlugin extends Plugin {
 			name: 'Open sync log',
 			callback: () => {
 				void this.openSyncLog();
-			},
-		});
-		this.addCommand({
-			id: 'export-runner-client',
-			name: 'Export Google client for background sync',
-			checkCallback: (checking) => {
-				if (!Platform.isWin) return false;
-				if (!checking) {
-					try {
-						new Notice(exportRunnerClient(this), 12000);
-					} catch (err) {
-						new Notice(
-							err instanceof Error
-								? err.message
-								: 'Could not export the OAuth client for the background runner.',
-						);
-					}
-				}
-				return true;
 			},
 		});
 		this.addCommand({
