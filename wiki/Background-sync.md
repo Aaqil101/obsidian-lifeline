@@ -7,7 +7,7 @@ Two files make it up:
 - `lifeline-sync.exe`, a single executable that contains Node and the shared sync engine.
 - `lifeline-sync-host.exe`, a compiled AutoHotkey v2 tray host that ticks every minute and starts the runner.
 
-The ready-made setup is published on the [Releases](https://github.com/Aaqil101/obsidian-lifeline/releases) page as `Lifeline-Sync-Setup-<version>.exe`, on the matching `runner-<version>` pre-release. The plugin release keeps only `main.js`, `manifest.json`, and `styles.css`. Download the setup there, or build it from source.
+The ready-made setup is published on the [Releases](https://github.com/Aaqil101/obsidian-lifeline/releases) page as `Lifeline-Sync-Setup-<version>.exe`, on the matching `runner-<version>` release. The plugin release keeps only `main.js`, `manifest.json`, and `styles.css`. Download the setup there, or build it from source.
 
 The runner reads the plugin's own `data.json`, `state/` folder, `manifest.json`, and `sync-log.json`, so both hosts write the same notes and state. It skips whenever Obsidian is running, because the plugin's own poll owns the vault then.
 
@@ -22,11 +22,11 @@ The runner reads the plugin's own `data.json`, `state/` folder, `manifest.json`,
 ## Install the Runner
 
 1. Configure Lifeline in Obsidian and run one sync, so `data.json` and `state/` exist.
-2. Download `Lifeline-Sync-Setup-<version>.exe` from [Releases](https://github.com/Aaqil101/obsidian-lifeline/releases). Use the `runner-<version>` pre-release whose version matches the installed plugin.
+2. Download `Lifeline-Sync-Setup-<version>.exe` from [Releases](https://github.com/Aaqil101/obsidian-lifeline/releases). Use the `runner-<version>` release whose version matches the installed plugin.
 3. Run the setup. It installs to `C:\Program Files\Lifeline Sync`, registers the logon task, and offers **Connect Google now**; leave it checked to finish `login` in the terminal that opens. `login` asks for the OAuth client ID and secret with echo off when no stored credentials exist.
 4. Check the tray icon. Its tooltip shows the last run and the next due time.
 
-The setup is unsigned, so Windows shows **Unknown publisher** and SmartScreen may block it with **Windows protected your PC**. Choose **More info**, then **Run anyway**. The runner pre-release includes a `.sha256` file next to the setup if you want to verify the download.
+The setup is unsigned, so Windows shows **Unknown publisher** and SmartScreen may block it with **Windows protected your PC**. Choose **More info**, then **Run anyway**. The runner release includes a `.sha256` file next to the setup if you want to verify the download.
 
 The task runs at logon with a two minute delay, restarts the host if it crashes, and has no execution time limit. It never runs a sync itself.
 

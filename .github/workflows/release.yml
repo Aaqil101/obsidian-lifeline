@@ -139,7 +139,6 @@ jobs:
                     gh release create "$tag" \
                       --title="Lifeline Sync runner $version" \
                       --draft \
-                      --prerelease \
                       --target "$GITHUB_SHA" \
                       --notes-file runner-notes.md \
                       dist/Lifeline-Sync-Setup-*
