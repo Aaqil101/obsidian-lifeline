@@ -1,8 +1,10 @@
 # Lifeline Sync runner 0.7.0
 
-The 0.7.0 runner replaces the AutoHotkey tray host with a small .NET 10 WPF app
-and adds a status card. It runs the same sync engine as Lifeline 0.7.0 while
-Obsidian is closed.
+The 0.7.0 runner replaces the [AutoHotkey](https://www.autohotkey.com/) tray
+host with a small [.NET 10](https://dotnet.microsoft.com/)
+[WPF](https://learn.microsoft.com/dotnet/desktop/wpf/overview/) app and adds a
+status card. It runs the same sync engine as Lifeline 0.7.0 while
+[Obsidian](https://obsidian.md/) is closed.
 
 ## Changes
 
