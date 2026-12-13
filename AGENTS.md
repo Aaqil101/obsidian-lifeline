@@ -232,10 +232,12 @@ Type-checks the whole project, bundles `headless/` into `dist/lifeline-sync.cjs`
       Obsidian.cs           # bring the Obsidian window forward
       Memory.cs             # GC + EmptyWorkingSet trim
       app.manifest          # PerMonitorV2 DPI
-    changelog/              # One <version>.md per release, used as the release body
+    changelog/              # One plugin and one runner note per release
       README.md
       TEMPLATE.md
-      0.6.0.md              # Backfilled from the published release body
+      TEMPLATE-runner.md
+      0.7.0.md              # Plugin release body (earlier versions backfilled)
+      runner-0.7.0.md       # Runner release body, including install steps
     installer/
       lifeline-sync.iss     # Inno Setup script: Program Files + APPDATA layout
       README.txt            # InfoBeforeFile shown by the setup
