@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Copies the built runner and tray host into %APPDATA%\lifeline-sync and
-    registers one Task Scheduler task that starts the AutoHotkey host at logon
+    registers one Task Scheduler task that starts the tray host at logon
     and restarts it after a crash. The task does not run any sync itself: the
     host ticks every minute, and the runner decides whether a sync is due.
 
@@ -101,7 +101,7 @@ if (-not (Test-Path -LiteralPath $runnerExe)) {
 }
 $hostSource = Join-Path $SourceDir 'lifeline-sync-host.exe'
 if (-not (Test-Path -LiteralPath $hostSource)) {
-    throw "Missing $hostSource. Install AutoHotkey v2 with Ahk2Exe and rebuild."
+    throw "Missing $hostSource. Run 'npm run build:cli' to build the tray host."
 }
 
 if ($NoCopy) {

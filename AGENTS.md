@@ -58,13 +58,13 @@
 ### Standalone Windows runner (built here, never shipped)
 
 - Lives in `headless/`, bundled by `scripts/build-cli.mjs` into `dist/lifeline-sync.exe` with Node 26's `node --build-sea`. It is **not** part of the community plugin: no manifest bump, no install from inside the plugin, and no entry in the community catalog. Its Inno Setup installer is published on a separate `runner-<version>` release, so the plugin release keeps only the three plugin files.
-- `headless/main.ts`: the CLI (`login`, `sync [--force]`, `status [--json|--tray]`, `check`; exit 0 ok/skip, 1 sync failed, 2 config/check). `headless/host.ts` builds an object shaped like `LifelinePlugin` from the plugin's own `data.json`, `state/`, and `manifest.json`, and calls the shared `runSync()`; the single `as unknown as LifelinePlugin` cast is the boundary. `headless/obsidianShim.ts` is the `obsidian` alias for the CLI bundle (`requestUrl` over `fetch`, `Notice`, `normalizePath`, `TFile`/`TFolder`, and a `window` timer polyfill), and `headless/fsVault.ts` is the filesystem vault and adapter behind it.
-- `headless/config.ts` (paths, `config.json`, rotating text log, `LIFELINE_SYNC_HOME` override), `headless/credentials.ts` (DPAPI `credentials.dat` plus a legacy `client-import.dat`, through `src/dpapi.ts`), `headless/runnerAuth.ts` (the runner's own access token, using `src/oauth.ts`), `headless/login.ts` (loopback consent from a terminal; consumes a legacy client import), `headless/status.ts` (read-only report), `headless/process.ts` (`tasklist` check for Obsidian.exe), `headless/runnerState.ts` (the persisted 15 minute doubling backoff, since each invocation is a new process; a success deletes it, `--force` bypasses it).
-- `scripts/lifeline-host.ahk`: the AutoHotkey v2 tray host. It ticks every 60 seconds and runs `lifeline-sync.exe sync` hidden (the tray's **Sync now** adds `--force`); it never computes due times or backoff, so #42's interval rule lives only in TypeScript. It reads `status --tray` for the tooltip. `scripts/install-task.ps1` copies both exes to `%APPDATA%\lifeline-sync` and registers one at-logon task with no execution time limit that restarts the host on failure; there is no repetition trigger. With `-NoCopy` it registers the task against exes already in the source folder, which is how `installer/lifeline-sync.iss` keeps them in `C:\Program Files\Lifeline Sync` while config, logs, and DPAPI data stay in `%APPDATA%\lifeline-sync`. `assets/lifeline.ico`, generated from `assets/yt_lifeline.svg`, is the host, tray, and README icon: `build:cli` passes it to Ahk2Exe as `/icon`. `assets/lifeline-sync.ico`, generated from `assets/nodejs_lifeline.svg`, is applied by `rcedit` to `lifeline-sync.exe` together with its version info; the Node logo credit is in `CREDITS.md`. The host calls `TraySetIcon(A_ScriptFullPath)` from the compiled exe (falling back to a system icon only when the `.ahk` is run directly). The SVG combines the YouTube shape with the Noun Project lifeline; the Arijit Adak (CC BY 3.0) and YouTube trademark credit is in `CREDITS.md` and on the wiki page. The same design, rendered to `assets/lifeline.png`, is the README header.
+- `headless/main.ts`: the CLI (`login`, `sync [--force]`, `gate`, `status [--json|--tray|--card]`, `check`; exit 0 ok/skip, 1 sync failed, 2 config/check). `gate` prints one line, `gate run|skip <reason>` (`free`, `obsidian`, or `obsidian-plugin`), and reads only local state, so the tray host can ask it before spawning a full run. `headless/host.ts` builds an object shaped like `LifelinePlugin` from the plugin's own `data.json`, `state/`, and `manifest.json`, and calls the shared `runSync()`; the single `as unknown as LifelinePlugin` cast is the boundary. `headless/obsidianShim.ts` is the `obsidian` alias for the CLI bundle (`requestUrl` over `fetch`, `Notice`, `normalizePath`, `TFile`/`TFolder`, and a `window` timer polyfill), and `headless/fsVault.ts` is the filesystem vault and adapter behind it.
+- `headless/config.ts` (paths, `config.json`, rotating text log, `LIFELINE_SYNC_HOME` override), `headless/credentials.ts` (DPAPI `credentials.dat` plus a legacy `client-import.dat`, through `src/dpapi.ts`), `headless/runnerAuth.ts` (the runner's own access token, using `src/oauth.ts`), `headless/login.ts` (loopback consent from a terminal; consumes a legacy client import), `headless/status.ts` (read-only report: terminal lines, JSON, the ASCII tray tooltip, and the flat `key=value` feed behind `status --card`), `headless/process.ts` (`tasklist` check for Obsidian.exe), `headless/pluginState.ts` (whether this vault is actually covered: `community-plugins.json` names `lifeline` and Obsidian's `obsidian.json` marks the vault open; both fall back to "covered" when unreadable, so a doubtful gate skips instead of double-writing), `headless/runnerState.ts` (the persisted 15 minute doubling backoff, since each invocation is a new process; a success deletes it, `--force` bypasses it).
+- `host/`: the C# tray host, a .NET 10 WPF app published self-contained as `dist/lifeline-sync-host.exe`. `TrayHost.cs` owns the `NotifyIcon`, the one minute `DispatcherTimer`, the context menu, the gate, pause, and the two windows; it never computes due times or backoff, so #42's interval rule lives only in TypeScript. It reads `status --card` for both the tooltip and the card (`--tray` only as a fallback when the card feed is unavailable), and a single left-click opens `StatusCardWindow` instantly from the cached feed, then refreshes it in the background (waiting for the 100 MB status process before showing the window is what used to make the click slow). The card is borderless, always-on-top near the pointer, DWM-rounded, with a status badge, a live countdown and interval progress bar, last-run counts, a context line (pause, backoff, version mismatch, state error, or who owns syncing), and **Sync now**, **Pause 1h** or **Resume**, **Open log**, and **Config** buttons; right-click opens a minimal text-only dark menu drawn by `DarkMenuRenderer` (muted status header, no icons, thin separators, small anti-aliased DWM rounding), with a disabled status header, and Esc or a click elsewhere closes the card. The card is built offscreen at startup, hidden when dismissed, and reused, so the first click only updates data, positions, and shows (about 125 ms here), and `Memory.Trim()` (`GC.Collect` plus `EmptyWorkingSet`) runs after startup and after the card hides. The idle working set stays around 7 MB, while the retained window keeps roughly 56 MB committed. A manual **Sync now** first runs `lifeline-sync.exe gate`; on `skip` it shows `NoticeWindow` (dark card, **Switch to Obsidian** and **Close**), whose primary action calls `Obsidian.Focus()` (largest titled Obsidian window, restore if minimized, `SwitchToThisWindow` fallback). Automatic ticks launch the runner directly so an idle minute still costs one process, not two. `Runner.cs` starts every command hidden and reads UTF-8 output, `CardData.cs` parses the flat feed, `LIFELINE_SYNC_HOME` is honored, and `LIFELINE_HOST_PREVIEW=card` opens the card at startup for screenshots and support. `scripts/install-task.ps1` copies both exes to `%APPDATA%\lifeline-sync` and registers one at-logon task with no execution time limit that restarts the host on failure; there is no repetition trigger. With `-NoCopy` it registers the task against exes already in the source folder, which is how `installer/lifeline-sync.iss` keeps them in `C:\Program Files\Lifeline Sync` while config, logs, and DPAPI data stay in `%APPDATA%\lifeline-sync`. `assets/lifeline.ico`, generated from `assets/yt_lifeline.svg`, is the host, tray, and README icon: the WPF project embeds it as its application icon, the tray reads it back with `Icon.ExtractAssociatedIcon`, and the card header uses the same handle. `assets/lifeline-sync.ico`, generated from `assets/nodejs_lifeline.svg`, is applied by `rcedit` to `lifeline-sync.exe` together with its version info; the Node logo credit is in `CREDITS.md`. The SVG combines the YouTube shape with the Noun Project lifeline; the Arijit Adak (CC BY 3.0) and YouTube trademark credit is in `CREDITS.md` and on the wiki page. The same design, rendered to `assets/lifeline.png`, is the README header.
 - The runner uses the plugin's `data.json`, `state/`, `sync-log.json`, and `manifest.json` as-is, with `DEFAULT_SETTINGS` merged and the pure normalizers applied. It does **not** run `runLegacyMigration()`; the docs say to open Obsidian once after upgrading before enabling the runner. It refuses to run when the exe's embedded version and the vault's `manifest.json` disagree.
 - The runner's `login` prompts for the OAuth client ID and secret with echo off when no stored credentials or legacy `client-import.dat` exist, then stores its own DPAPI credentials. The plugin never writes or reads the runner's credential files. The refresh token is never shared, so each host keeps its own.
-- The runner never reads Obsidian's secret storage directly; its own DPAPI credentials are separate and live outside the vault. It skips whenever Obsidian.exe is running, and both hosts serialize writes through `src/syncLock.ts`.
-- `npm run build:cli` type-checks and builds it; `Ahk2Exe` is optional at build time and only the host needs it. `dist/` is gitignored.
+- The runner never reads Obsidian's secret storage directly; its own DPAPI credentials are separate and live outside the vault. It skips while Obsidian has this vault open with Lifeline loaded (Obsidian on another vault, or with the plugin disabled, does not block it), and both hosts serialize writes through `src/syncLock.ts`.
+- `npm run build:cli` type-checks and builds it; the WPF host needs the .NET 10 SDK, and the setup needs Inno Setup. `dist/` is gitignored.
 
 ### Invariants
 
@@ -86,13 +86,14 @@
 - One bad image degrades one bullet: the `*_url` field is always written when a URL exists, and the local field only when the file really exists, so the view falls back from local to remote to none.
 - Blurring is a rendering choice, never a field edit: `[sensitive:: true]` is written for every age-restricted video and every video in **Blurred thumbnails**, and it stays on age-restricted bullets when **Blur age-restricted videos** is off. The native dashboard and the native note views decide at render time from that live toggle and the live manual list, resolving the video id from the title link, so age-restricted videos stay tagged but only manually listed ones blur. A bullet with no link falls back to the age-restriction rule.
 - Downloaded images are validated by magic bytes (JPEG `FF D8 FF`, PNG `89 50 4E 47`, `RIFF`+`WEBP` at offset 8, `GIF8`) rather than by status code or size, written as `.jpg` regardless of the real type, and skipped when the file already exists.
-- Releases: bump `manifest.json` + `versions.json`; GitHub release tag = version (no `v` prefix); attach `main.js`, `manifest.json`, `styles.css` (when present) to the plugin release. `.github/workflows/release.yml` builds the runner on `windows-latest` (Node 26, portable AutoHotkey v2 and Ahk2Exe, Chocolatey Inno Setup) and publishes `Lifeline-Sync-Setup-<version>.exe` on a separate `runner-<version>` draft release. The workflow triggers on version tags only, so `runner-*` tags do not start another plugin release.
+- Releases: bump `manifest.json` + `versions.json`; GitHub release tag = version (no `v` prefix); attach `main.js`, `manifest.json`, `styles.css` (when present) to the plugin release. `.github/workflows/release.yml` builds the runner on `windows-latest` (Node 26, .NET 10 SDK, Chocolatey Inno Setup) and publishes `Lifeline-Sync-Setup-<version>.exe` on a separate `runner-<version>` draft release. The workflow triggers on version tags only, so `runner-*` tags do not start another plugin release.
 - `npm run deploy` builds and copies artifacts into the personal vault (local convenience; `GITHUB_DIR` is the GitHub *root*, and the script derives `<GITHUB_DIR>/Obsidian/Zettelkasten/.obsidian/plugins/lifeline` from it rather than treating `GITHUB_DIR` itself as the target). The user runs it, never an agent: verification stops at `npm run build`, `npm run lint`, and `npm run check`, because deploy writes into a vault.
 
 
 ## Environment & tooling
 
 - Node.js: use current LTS (Node 18+ recommended).
+- .NET 10 SDK: needed only by `npm run build:cli`, for the WPF tray host. The plugin build does not use it.
 - **Package manager: npm** (required for this sample - `package.json` defines npm scripts and dependencies).
 - **Bundler: esbuild** (required for this sample - `esbuild.config.mjs` and build scripts depend on it). Alternative bundlers like Rollup or webpack are acceptable for other projects if they bundle all external dependencies into `main.js`.
 - Types: `obsidian` type definitions.
@@ -123,7 +124,7 @@ npm run build
 npm run build:cli
 ```
 
-Type-checks the whole project, bundles `headless/` into `dist/lifeline-sync.cjs`, builds `dist/lifeline-sync.exe` with Node 26's `--build-sea`, applies `assets/lifeline-sync.ico` and version info with `rcedit`, and compiles `scripts/lifeline-host.ahk` when Ahk2Exe is found (set `AHK2EXE` if it is installed somewhere unusual). It never touches a vault.
+Type-checks the whole project, bundles `headless/` into `dist/lifeline-sync.cjs`, builds `dist/lifeline-sync.exe` with Node 26's `--build-sea`, applies `assets/lifeline-sync.ico` and version info with `rcedit`, and publishes `host/` as a self-contained single-file WPF exe with `dotnet publish` (compressed and extract-all, which keeps idle memory low). It needs the .NET 10 SDK and never touches a vault.
 
 `npm run build:installer` builds the optional Inno Setup 6.7+ installer for other Windows users. It expects `dist` to be built, puts the exes in `C:\Program Files\Lifeline Sync`, keeps config, logs, and DPAPI data in `%APPDATA%\lifeline-sync`, and warns when `ISCC.exe` is missing (it fails instead in CI). The wizard follows the Windows light/dark appearance with the Lifeline mark watermarked on every page; `scripts/generate-wizard-images.mjs` regenerates that artwork from `assets/yt_lifeline.svg` through the Edge/Chrome headless screenshotter, so it needs no npm or Python packages. The setup is published on a separate `runner-<version>` release, never on the plugin release or in the community catalog; sign it before distributing.
 
@@ -196,7 +197,7 @@ Type-checks the whole project, bundles `headless/` into `dist/lifeline-sync.cjs`
         syncLogModal.ts     # Read-only viewer for sync-log.json
         confirmModal.ts     # Confirm dialog for destructive settings actions
     headless/               # Standalone Windows runner: built here, never shipped
-      main.ts               # CLI: login, sync, status, check
+      main.ts               # CLI: login, sync, gate, status, check
       host.ts               # LifelinePlugin-shaped host over fs vault + data.json
       obsidianShim.ts       # obsidian module shim for the CLI bundle
       fsVault.ts            # FsVault/FsAdapter/TFile/TFolder
@@ -206,15 +207,31 @@ Type-checks the whole project, bundles `headless/` into `dist/lifeline-sync.cjs`
       login.ts              # Loopback OAuth from a terminal
       status.ts             # Read-only status, JSON, and tray text
       process.ts            # Obsidian.exe detection
+      pluginState.ts        # Vault open + Lifeline enabled probe (the gate)
       runnerState.ts        # Persisted failure backoff
       atomic.ts             # Atomic text writes
     scripts/
-      build-cli.mjs         # esbuild + --build-sea + rcedit + optional Ahk2Exe
+      build-cli.mjs         # esbuild + --build-sea + rcedit + dotnet publish
       build-installer.mjs   # Inno Setup build (optional, separate asset)
       generate-wizard-images.mjs # Wizard artwork from yt_lifeline.svg via headless Edge
-      lifeline-host.ahk     # AutoHotkey v2 tray host (minute tick)
       install-task.ps1      # Logon task install and removal
       check-funding.mjs     # fundingUrl guard
+    host/                   # WPF tray host, built here and shipped with the runner
+      Lifeline.Host.csproj
+      App.xaml
+      App.xaml.cs
+      Theme.xaml            # palette and button styles
+      TrayHost.cs           # tray icon, minute tick, menu, gate, pause, windows
+      DarkMenuRenderer.cs   # dark tray menu palette and glyph images
+      Runner.cs             # hidden runner commands, UTF-8 output
+      CardData.cs           # flat status --card parser
+      StatusCardWindow.xaml # the flyout
+      StatusCardWindow.xaml.cs
+      NoticeWindow.xaml     # gate dialog
+      NoticeWindow.xaml.cs
+      Obsidian.cs           # bring the Obsidian window forward
+      Memory.cs             # GC + EmptyWorkingSet trim
+      app.manifest          # PerMonitorV2 DPI
     installer/
       lifeline-sync.iss     # Inno Setup script: Program Files + APPDATA layout
       README.txt            # InfoBeforeFile shown by the setup

@@ -22,24 +22,12 @@ jobs:
             - name: Install dependencies
               run: npm ci
 
-            - name: Install AutoHotkey v2
-              shell: pwsh
-              run: |
-                  $tools = Join-Path $env:RUNNER_TEMP 'autohotkey'
-                  New-Item -ItemType Directory -Force -Path $tools | Out-Null
+            - name: Use .NET 10
+              uses: actions/setup-dotnet@v4
+              with:
+                  dotnet-version: '10.0.x'
 
-                  Invoke-WebRequest -Uri 'https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.33/AutoHotkey_2.0.33.zip' -OutFile "$tools\ahk-v2.zip"
-                  Expand-Archive -LiteralPath "$tools\ahk-v2.zip" -DestinationPath "$tools\v2" -Force
-
-                  $compiler = 'https://github.com/AutoHotkey/Ahk2Exe/releases/download/Ahk2Exe1.1.37.02a2/Ahk2Exe1.1.37.02a2.zip'
-                  Invoke-WebRequest -Uri $compiler -OutFile "$tools\ahk2exe.zip"
-                  Expand-Archive -LiteralPath "$tools\ahk2exe.zip" -DestinationPath "$tools\ahk2exe" -Force
-
-                  $ahk2exe = Get-ChildItem "$tools\ahk2exe" -Recurse -Filter 'Ahk2Exe.exe' | Select-Object -First 1
-                  "AHK2EXE=$($ahk2exe.FullName)" >> $env:GITHUB_ENV
-                  "AHK_BASE=$tools\v2\AutoHotkey64.exe" >> $env:GITHUB_ENV
-
-            - name: Build the runner
+            - name: Build the runner and tray host
               run: npm run build:cli
 
             - name: Install Inno Setup

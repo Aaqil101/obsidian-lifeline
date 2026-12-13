@@ -16,8 +16,11 @@ After installing
 ----------------
 - Leave "Connect Google now" checked to finish the runner login in the
   terminal that opens. The browser consent completes there.
-- The tray host starts at logon and ticks every minute. It syncs only while
-  Obsidian is closed.
+- The tray host starts at logon and ticks every minute. It syncs while the
+  plugin is not running this vault: Obsidian closed, or open on another vault.
+  Clicking Sync now while the plugin is on duty shows a message instead.
+- Hover the tray icon for the last run and next due time, or click it once for
+  the status card with the countdown, counts, and quick actions.
 - Settings, logs, and encrypted credentials stay in
   %APPDATA%\lifeline-sync, never in Program Files.
 

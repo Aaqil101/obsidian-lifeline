@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>lifeline-sync-host</AssemblyName>
+    <RootNamespace>Lifeline.Host</RootNamespace>
+    <ApplicationIcon>..\assets\lifeline.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>0.0.0</Version>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- Compression alone decompresses the bundle into private memory (~90 MB
+         at idle). Extract-all moves the payload to the per-user temp cache
+         instead, so the file stays small and idle memory stays low. -->
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <AssemblyTitle>Lifeline Sync Host</AssemblyTitle>
+    <Product>Lifeline Sync</Product>
+    <Company>Aaqil101</Company>
+    <FileDescription>Lifeline background sync tray host</FileDescription>
+    <!-- WinForms only provides NotifyIcon. The WPF PerMonitorV2 DPI setting
+         belongs in the manifest, which the analyzer does not expect. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+</Project>

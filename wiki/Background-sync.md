@@ -5,11 +5,11 @@ Lifeline's plugin syncs only while Obsidian is open. The background runner is an
 Two files make it up:
 
 - `lifeline-sync.exe`, a single executable that contains Node and the shared sync engine.
-- `lifeline-sync-host.exe`, a compiled AutoHotkey v2 tray host that ticks every minute and starts the runner.
+- `lifeline-sync-host.exe`, a small WPF tray host that ticks every minute and starts the runner.
 
 The ready-made setup is published on the [Releases](https://github.com/Aaqil101/obsidian-lifeline/releases) page as `Lifeline-Sync-Setup-<version>.exe`, on the matching `runner-<version>` release. The plugin release keeps only `main.js`, `manifest.json`, and `styles.css`. Download the setup there, or build it from source.
 
-The runner reads the plugin's own `data.json`, `state/` folder, `manifest.json`, and `sync-log.json`, so both hosts write the same notes and state. It skips whenever Obsidian is running, because the plugin's own poll owns the vault then.
+The runner reads the plugin's own `data.json`, `state/` folder, `manifest.json`, and `sync-log.json`, so both hosts write the same notes and state. It skips while Obsidian has this vault open with Lifeline loaded, because the plugin's own poll owns the vault then. Obsidian open on a different vault, or with Lifeline disabled, does not block it; the shared `state/sync.lock` still keeps the two hosts from writing at the same moment.
 
 ## Requirements
 
@@ -17,14 +17,14 @@ The runner reads the plugin's own `data.json`, `state/` folder, `manifest.json`,
 - The Lifeline plugin installed and configured once in Obsidian: output folder, journal folder, playlists, and **Sync interval**.
 - The OAuth client ID and secret from [Google Cloud setup](Google-Cloud-setup).
 - To install the downloaded setup: nothing else.
-- To build it: Node 26 or newer, and AutoHotkey v2 with **Ahk2Exe** (the "Compile" component, a separate download from the AutoHotkey installer).
+- To build it: Node 26 or newer and the .NET 10 SDK. The setup itself needs Inno Setup 6.7 or newer.
 
 ## Install the Runner
 
 1. Configure Lifeline in Obsidian and run one sync, so `data.json` and `state/` exist.
 2. Download `Lifeline-Sync-Setup-<version>.exe` from [Releases](https://github.com/Aaqil101/obsidian-lifeline/releases). Use the `runner-<version>` release whose version matches the installed plugin.
 3. Run the setup. It installs to `C:\Program Files\Lifeline Sync`, registers the logon task, and offers **Connect Google now**; leave it checked to finish `login` in the terminal that opens. `login` asks for the OAuth client ID and secret with echo off when no stored credentials exist.
-4. Check the tray icon. Its tooltip shows the last run and the next due time.
+4. Check the tray icon. Hover it for the last run and next due time, or click it once for the status card.
 
 The setup is unsigned, so Windows shows **Unknown publisher** and SmartScreen may block it with **Windows protected your PC**. Choose **More info**, then **Run anyway**. The runner release includes a `.sha256` file next to the setup if you want to verify the download.
 
@@ -41,7 +41,7 @@ Use this for development, or when no setup is published for your plugin version.
    npm run build:cli
    ```
 
-   This writes `dist/lifeline-sync.exe`, `dist/lifeline-sync.cjs`, `dist/sea-config.json`, and, when Ahk2Exe is found, `dist/lifeline-sync-host.exe`. If it says Ahk2Exe was not found, install the compiler or set `AHK2EXE` to its path and run it again.
+   This writes `dist/lifeline-sync.exe`, `dist/lifeline-sync.cjs`, `dist/sea-config.json`, and `dist/lifeline-sync-host.exe`. The host is published self-contained, so the setup needs no .NET install on the target machine. If the host build fails, install the .NET 10 SDK and run the command again.
 
 2. Log in once from a terminal. A console is required for the consent and for the client ID and secret prompt with echo off:
 
@@ -73,9 +73,12 @@ Use this for development, or when no setup is published for your plugin version.
 
 ## The Tray Host
 
-The tray icon tooltip shows the last run, the next due time, and whether Obsidian is running. The menu has:
+Hovering the tray icon shows a tooltip with the last run, the next due time, and whether Obsidian is running with Lifeline loaded. A single left-click opens the status card: a dark flyout above the taskbar with the current state, a live countdown to the next run, a progress bar for the interval, the last run's counts, and one line explaining anything that matters (paused, backing off, a version mismatch, a state problem, or whether Obsidian or the runner owns syncing this vault). The card also has **Sync now**, **Pause 1h** or **Resume**, **Open log**, and **Config** buttons, and closes with Esc or a click elsewhere.
 
-- **Sync now** (double-click also works), which bypasses the interval and any failure backoff.
+Right-click opens the menu, which repeats the same actions:
+
+- **Status card**, which is also what a single left-click opens.
+- **Sync now**, which bypasses the interval and any failure backoff. When Obsidian has this vault open with Lifeline loaded, it shows a message box instead of starting a run: **Switch to Obsidian** brings the Obsidian window forward, including when it is minimized or on another virtual desktop, and **Close** dismisses the dialog.
 - **Pause for 1 hour** and **Resume automatic sync**.
 - **Open log** and **Open config folder**.
 - **Exit**.
@@ -88,7 +91,8 @@ The host only ticks. The runner decides whether the interval has elapsed, so the
 | --- | --- |
 | `login [--vault <path>] [--plugin-dir <path>]` | One-time OAuth; prompts for the client ID and secret, uses a legacy `client-import.dat` when present, and stores the client secret and refresh token with DPAPI |
 | `sync [--force]` | Runs the shared engine when due, or immediately with `--force` |
-| `status [--json\|--tray]` | Last run, due time, lock, Obsidian, credentials |
+| `gate` | Prints `gate run\|skip <reason>`: whether a sync would start, and why, without the network or a write |
+| `status [--json\|--tray\|--card]` | Last run, due time, lock, Obsidian, credentials. `--tray` is the ASCII tooltip and `--card` the flat `key=value` feed behind the status card |
 | `check` | Vault, plugin folder, version, settings, state, credentials, lock |
 
 Exit codes: `0` means ok, a warning, not due, or skipped. `1` means the sync failed. `2` means configuration, version, or the check failed.
@@ -108,7 +112,7 @@ Exit codes: `0` means ok, a warning, not due, or skipped. `1` means the sync fai
 
 ## How a Run Decides
 
-1. If `Obsidian.exe` is running, stop. The plugin's poll handles it.
+1. If `Obsidian.exe` is running with this vault open and Lifeline enabled, stop. The plugin's poll handles it. `gate` reports that answer; Obsidian open on another vault, or with Lifeline disabled, does not stop the run.
 2. If the last run failed, wait out the backoff: 15 minutes, then 30, 60, and 120 at most. A success clears it, and `--force` bypasses it.
 3. If `state/sync.lock` is held by a live run, wait briefly, then give up.
 4. If `state.lastSuccessAt` is newer than **Sync interval** minutes, stop.
@@ -127,7 +131,7 @@ The backoff lives in `%APPDATA%\lifeline-sync\runner-state.json`, because each r
 ## Troubleshooting
 
 - **The tray says "not configured".** Run `lifeline-sync.exe login` once, then restart the host or choose **Sync now**.
-- **Nothing syncs.** Run `lifeline-sync.exe status`. It reports the due time, the lock holder, and whether Obsidian is running. Run `check` for the full list.
+- **Nothing syncs.** Run `lifeline-sync.exe status`. It reports the due time, the lock holder, and whether Obsidian and Lifeline are running. Run `check` for the full list.
 - **"Runner version does not match plugin".** The plugin updated; install the runner setup whose version matches, or run `npm run build:cli` and reinstall.
 - **"Token refresh failed".** The Google app is in Testing mode and the token expired, or access was revoked. Run `login` again.
 - **The task does not start.** Open Task Scheduler and check **Lifeline Background Sync**. The host is a GUI program, so a missing icon in the tray usually means the task is disabled or the copied executable is missing.

@@ -1,18 +1,19 @@
 /**
- * Build the standalone Windows runner.
+ * Build the standalone Windows runner and its tray host.
  *
  *   1. esbuild bundles `headless/main.ts` to CommonJS, aliasing `obsidian` to
  *      the shim so the shared engine runs on plain Node.
  *   2. `node --build-sea` packs that bundle into one exe with the runtime.
  *   3. rcedit sets the console exe icon and version info when available.
- *   4. Ahk2Exe, when installed, compiles the tray host next to it.
+ *   4. `dotnet publish` builds the WPF tray host as one self-contained exe,
+ *      so a user needs no .NET runtime and no extra toolchain.
  *
  * The exe embeds the plugin version; `check` and `sync` refuse to run when the
  * vault's manifest.json disagrees, so an old runner never writes against newer
  * settings or state.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import esbuild from 'esbuild';
@@ -33,7 +34,6 @@ if (nodeMajor < 26) {
 mkdirSync(dist, { recursive: true });
 const bundle = path.join(dist, 'lifeline-sync.cjs');
 const exe = path.join(dist, 'lifeline-sync.exe');
-const hostIcon = path.join(root, 'assets', 'lifeline.ico');
 const runnerIcon = path.join(root, 'assets', 'lifeline-sync.ico');
 
 await esbuild.build({
@@ -102,48 +102,48 @@ if (existsSync(runnerIcon)) {
 	}
 }
 
-function firstExisting(candidates) {
-	return candidates.find((candidate) => candidate && existsSync(candidate)) ?? null;
-}
-
-const ahk2exe = firstExisting([
-	process.env.AHK2EXE,
-	'C:\\Program Files\\AutoHotkey\\Compiler\\Ahk2Exe.exe',
-	'C:\\Program Files\\AutoHotkey\\v2\\Compiler\\Ahk2Exe.exe',
-	'C:\\Program Files (x86)\\AutoHotkey\\Compiler\\Ahk2Exe.exe',
-]);
-const ahkBase = firstExisting([
-	process.env.AHK_BASE,
-	'C:\\Program Files\\AutoHotkey\\v2\\AutoHotkey64.exe',
-	'C:\\Program Files\\AutoHotkey\\v2\\AutoHotkey32.exe',
-	'C:\\Program Files\\AutoHotkey\\AutoHotkey64.exe',
-]);
-
-if (ahk2exe) {
-	const hostExe = path.join(dist, 'lifeline-sync-host.exe');
-	const args = [
-		'/in',
-		path.join(root, 'scripts', 'lifeline-host.ahk'),
-		'/out',
-		hostExe,
-		'/silent',
-	];
-	if (existsSync(hostIcon)) args.push('/icon', hostIcon);
-	if (ahkBase) args.push('/base', ahkBase);
-	try {
-		execFileSync(ahk2exe, args, { stdio: 'inherit' });
-		console.log(`Compiled tray host: ${hostExe}`);
-	} catch (err) {
-		console.warn(`Could not compile the AHK tray host: ${err.message}`);
-	}
-} else {
-	console.warn(
-		'Ahk2Exe not found, so the tray host was not compiled. Install the AutoHotkey compiler ' +
-			'(a separate download from the AutoHotkey installer) or set AHK2EXE to Ahk2Exe.exe.',
+// The tray host is a WPF app. Publish it self-contained so the setup carries
+// its own runtime: no .NET install, just the exe.
+const hostProject = path.join(root, 'host', 'Lifeline.Host.csproj');
+const hostOut = path.join(dist, 'host-publish');
+const hostExe = path.join(hostOut, 'lifeline-sync-host.exe');
+try {
+	rmSync(hostOut, { recursive: true, force: true });
+	execFileSync(
+		'dotnet',
+		[
+			'publish',
+			hostProject,
+			'-c',
+			'Release',
+			'-r',
+			'win-x64',
+			'--self-contained',
+			'true',
+			'-p:PublishSingleFile=true',
+			'-p:EnableCompressionInSingleFile=true',
+			'-p:IncludeAllContentForSelfExtract=true',
+			'-p:DebugType=none',
+			`-p:Version=${version}`,
+			'-o',
+			hostOut,
+		],
+		{ stdio: 'inherit' },
 	);
+	copyFileSync(hostExe, path.join(dist, 'lifeline-sync-host.exe'));
+} catch (err) {
+	console.error(
+		'Could not build the WPF tray host. Install the .NET 10 SDK ' +
+			'(https://dotnet.microsoft.com/download) and run "npm run build:cli" again.\n' +
+			(err instanceof Error ? err.message : String(err)),
+	);
+	process.exit(1);
+} finally {
+	rmSync(hostOut, { recursive: true, force: true });
 }
 
 const size = (file) =>
 	existsSync(file) ? `${(statSync(file).size / 1_000_000).toFixed(1)} MB` : 'missing';
 console.log(`\nlifeline-sync.exe ${size(exe)} (version ${version})`);
 console.log(`lifeline-sync.cjs ${size(bundle)}`);
+console.log(`lifeline-sync-host.exe ${size(path.join(dist, 'lifeline-sync-host.exe'))}`);

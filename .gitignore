@@ -18,6 +18,10 @@ main.js
 # Standalone runner build output
 dist/
 
+# WPF tray host build output
+host/bin/
+host/obj/
+
 # obsidian
 data.json
 
