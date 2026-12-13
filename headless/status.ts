@@ -13,6 +13,7 @@ import { hasCredentials } from './credentials';
 import { configDirName, resolvePluginDir, type RunnerConfig } from './config';
 import { FsVault } from './fsVault';
 import { loadRunnerSettings, readPluginManifest, toVaultRelative } from './host';
+import { isLifelineLoaded } from './pluginState';
 import { isObsidianRunning } from './process';
 import { readRunnerState } from './runnerState';
 
@@ -30,6 +31,8 @@ export interface RunnerStatus {
 	backoffUntil: number | null;
 	backoffFailures: number;
 	obsidianRunning: boolean;
+	/** Obsidian has this vault open with the Lifeline plugin enabled. */
+	pluginRunning: boolean;
 	lock: SyncLock | null;
 	credentials: boolean;
 	stateError: string | null;
@@ -57,6 +60,7 @@ export async function collectStatus(
 			: lastSuccessAt + settings.syncIntervalMinutes * 60_000;
 	const runnerState = readRunnerState();
 	const now = Date.now();
+	const obsidianRunning = isObsidianRunning();
 	return {
 		version,
 		pluginVersion: manifest.version,
@@ -69,11 +73,19 @@ export async function collectStatus(
 		due: now >= dueAt,
 		backoffUntil: runnerState.nextAttemptAt > now ? runnerState.nextAttemptAt : null,
 		backoffFailures: runnerState.failures,
-		obsidianRunning: isObsidianRunning(),
+		obsidianRunning,
+		pluginRunning:
+			obsidianRunning && isLifelineLoaded(config.vaultPath, configDirName(pluginDir)),
 		lock,
 		credentials: hasCredentials(),
 		stateError: loaded.warning,
 	};
+}
+
+/** One shared wording for the terminal report and `check`. */
+export function obsidianText(obsidianRunning: boolean, pluginRunning: boolean): string {
+	if (!obsidianRunning) return 'not running';
+	return pluginRunning ? 'running (Lifeline loaded)' : 'running (Lifeline not loaded)';
 }
 
 function formatDateTime(ms: number): string {
@@ -120,7 +132,7 @@ export function formatStatus(status: RunnerStatus): string[] {
 					`Backoff: until ${formatDateTime(status.backoffUntil)} after ${status.backoffFailures} failed run(s)`,
 				]
 			: []),
-		`Obsidian: ${status.obsidianRunning ? 'running' : 'not running'}`,
+		`Obsidian: ${obsidianText(status.obsidianRunning, status.pluginRunning)}`,
 		status.lock
 			? `Lock: held by ${status.lock.owner} (pid ${status.lock.pid}) since ${formatClock(status.lock.startedAt)}`
 			: 'Lock: free',
@@ -131,27 +143,31 @@ export function formatStatus(status: RunnerStatus): string[] {
 }
 
 /**
- * Short text for the tray tooltip: two lines, plus a backoff line after a
- * failure. ASCII only, because the AHK host reads this through the console
- * code page, where symbols and emoji are not safe.
+ * Short text for the tray tooltip: three lines, ASCII only, because the AHK
+ * host reads this through the console code page, where symbols are not safe.
+ * The widest case stays under the 127 character tray tooltip limit, so a
+ * warning replaces the Obsidian line instead of being cut off.
  */
 export function formatTray(status: RunnerStatus): string {
 	const last = status.lastSync;
 	const first = last
-		? `Lifeline ${last.status.toUpperCase()} ${formatClock(last.at)}`
+		? `Lifeline ${last.status.toUpperCase()} - ${formatClock(last.at)}`
 		: 'Lifeline: never synced';
 	const next = status.due
 		? 'Next: now'
-		: `Next: ${formatClock(status.dueAt ?? Date.now())} (${formatRemaining((status.dueAt ?? Date.now()) - Date.now())})`;
-	const obsidian = status.obsidianRunning ? 'Obsidian on' : 'Obsidian off';
-	const lines = [`${first}\n${next} - ${obsidian}`];
-	if (status.version !== status.pluginVersion) {
-		lines.push(`Version mismatch: runner ${status.version}, plugin ${status.pluginVersion}`);
-	}
-	if (status.backoffUntil) {
-		lines.push(`Backoff until ${formatClock(status.backoffUntil)}`);
-	}
-	return lines.join('\n');
+		: `Next ${formatClock(status.dueAt ?? Date.now())} (${formatRemaining((status.dueAt ?? Date.now()) - Date.now())})`;
+	const obsidian = !status.obsidianRunning
+		? 'Obsidian closed, runner can sync'
+		: status.pluginRunning
+			? 'Obsidian covers this vault'
+			: 'Obsidian open, runner can sync';
+	const warning =
+		status.version !== status.pluginVersion
+			? `Version mismatch: runner ${status.version}, plugin ${status.pluginVersion}`
+			: status.backoffUntil
+				? `Retrying ${formatClock(status.backoffUntil)} after ${status.backoffFailures} failed run(s)`
+				: '';
+	return [first, next, warning || obsidian].join('\n');
 }
 
 /** Stable machine shape for scripts and the tray if it ever needs fields. */

@@ -3,6 +3,7 @@
  *
  *   login    one-time OAuth + DPAPI setup, terminal only
  *   sync     run the shared engine when due (or --force)
+ *   gate     report whether a sync would start, and why
  *   status   read-only report, --json or --tray
  *   check    validate the vault, plugin folder, version, credentials, state
  *
@@ -34,8 +35,9 @@ import {
 import { runLogin } from './login';
 import { setNoticeSink } from './obsidianShim';
 import { writeOut } from './output';
+import { isLifelineLoaded } from './pluginState';
 import { isObsidianRunning } from './process';
-import { collectStatus, formatStatus, formatTray, statusJson } from './status';
+import { collectStatus, formatStatus, formatTray, obsidianText, statusJson } from './status';
 import { FsVault } from './fsVault';
 import { clearFailures, readRunnerState, recordFailure } from './runnerState';
 
@@ -60,13 +62,16 @@ Usage:
   lifeline-sync login [--vault <path>] [--plugin-dir <path>]
                                          Connect Google once (terminal only)
   lifeline-sync sync [--force]           Sync now if due
+  lifeline-sync gate                     Report whether a sync would start
   lifeline-sync status [--json|--tray]   Show last run, due time, lock
   lifeline-sync check                    Validate setup without the network
 
 Login finds the plugin in any config folder; pass --plugin-dir when it cannot.
 
 The runner uses the plugin's data.json and state folder. It skips while
-Obsidian is running, because the plugin's own poll owns the vault then.`);
+Obsidian has this vault open with Lifeline loaded, because the plugin's own
+poll owns the vault then. Obsidian open on another vault, or with Lifeline
+disabled, does not block it.`);
 }
 
 function parseArgs(argv: string[]): Args {
@@ -206,7 +211,7 @@ async function runCheck(config: RunnerConfig): Promise<number> {
 				? `lock: held by ${status.lock.owner} (pid ${status.lock.pid})`
 				: 'lock: free',
 		);
-		add(true, `obsidian: ${status.obsidianRunning ? 'running' : 'not running'}`);
+		add(true, `obsidian: ${obsidianText(status.obsidianRunning, status.pluginRunning)}`);
 	} catch {
 		// collectStatus repeated work already reported above; the lock line is
 		// informational and its failure must not change the result.
@@ -232,13 +237,49 @@ function summarize(result: SyncRunResult): string {
 	return `${base}. ${result.errors.length} error(s), first: ${detail}`;
 }
 
+/** Free, Obsidian without Lifeline, or Obsidian with Lifeline loaded. */
+type GateReason = 'free' | 'obsidian' | 'obsidian-plugin';
+
+interface GateDecision {
+	reason: GateReason;
+	/** True when the plugin's own poll owns the vault, so this run must not start. */
+	skip: boolean;
+}
+
+/**
+ * Decide whether the runner may write right now. Reading two local files is
+ * all this costs: no state load, no network, no writes.
+ */
+function gate(config: RunnerConfig): GateDecision {
+	if (!isObsidianRunning()) return { reason: 'free', skip: false };
+	let pluginDir: string;
+	try {
+		pluginDir = resolvePluginDir(config);
+	} catch {
+		// A missing plugin folder is a configuration problem, reported by the
+		// sync path with next steps. It must not read as "the plugin is running".
+		return { reason: 'obsidian', skip: false };
+	}
+	if (!isLifelineLoaded(config.vaultPath, configDirName(pluginDir))) {
+		return { reason: 'obsidian', skip: false };
+	}
+	return { reason: 'obsidian-plugin', skip: config.skipWhenObsidianRuns !== false };
+}
+
+/** One stable line for the tray host: `gate run|skip <reason>`. */
+function runGate(config: RunnerConfig): number {
+	const decision = gate(config);
+	writeOut(`gate ${decision.skip ? 'skip' : 'run'} ${decision.reason}`);
+	return 0;
+}
+
 async function runSyncCommand(
 	config: RunnerConfig,
 	args: Args,
 	logTarget: string,
 ): Promise<number> {
-	if (config.skipWhenObsidianRuns !== false && isObsidianRunning()) {
-		writeOut('Obsidian is running; its own poll owns syncing. Skipping.');
+	if (gate(config).skip) {
+		writeOut('Obsidian has this vault open with Lifeline loaded; its own poll owns syncing. Skipping.');
 		return 0;
 	}
 	const runnerState = readRunnerState();
@@ -327,6 +368,8 @@ async function main(argv: string[]): Promise<number> {
 	switch (args.command) {
 		case 'status':
 			return await runStatus(config, args);
+		case 'gate':
+			return runGate(config);
 		case 'check':
 			return await runCheck(config);
 		case 'sync':

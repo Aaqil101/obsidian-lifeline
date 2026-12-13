@@ -30,7 +30,7 @@ export interface RunnerConfig {
 	clientId: string;
 	/** Optional absolute path for the text log. */
 	logPath?: string;
-	/** Skip a run while Obsidian.exe is running. Defaults to true. */
+	/** Skip a run while Obsidian has this vault open with Lifeline loaded. Defaults to true. */
 	skipWhenObsidianRuns?: boolean;
 }
 

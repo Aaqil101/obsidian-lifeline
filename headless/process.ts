@@ -1,6 +1,8 @@
 /**
- * Windows process checks. The runner must never write while Obsidian is open:
- * the plugin's own poll owns the vault then, and two writers would race.
+ * Windows process checks. The runner must not write while the plugin is polling
+ * the same vault, so it asks whether Obsidian.exe is up before checking whether
+ * this vault is actually covered by a loaded Lifeline plugin (see
+ * `pluginState.ts`). Two writers would race otherwise.
  */
 import { nodeChild } from '../src/nodeRuntime';
 

@@ -35,7 +35,7 @@ The keychain is per machine, so on a new machine you authenticate again.
 
 ## Optional Background Runner
 
-The standalone Windows runner described in [Background sync on Windows](Background-sync) keeps its own credentials in `%APPDATA%\lifeline-sync\credentials.dat`, encrypted with Windows DPAPI for the current user. The runner never reads Obsidian's keychain, and it skips whenever Obsidian is running.
+The standalone Windows runner described in [Background sync on Windows](Background-sync) keeps its own credentials in `%APPDATA%\lifeline-sync\credentials.dat`, encrypted with Windows DPAPI for the current user. The runner never reads Obsidian's keychain, and it stands down while the plugin is running this vault (Obsidian open with Lifeline loaded), so only one host syncs at a time.
 
 - The plugin no longer writes runner credentials. The runner's `login` asks for the OAuth client ID and secret directly, and a `client-import.dat` from 0.5.0 is consumed and deleted.
 - The plugin's refresh token is never exported. The runner gets its own during its one-time consent, so revoking or rotating one host's token cannot break the other.
