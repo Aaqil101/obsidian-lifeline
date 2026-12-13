@@ -1,12 +1,14 @@
 # Changelog
 
-One file per release, named after the release tag and the version in
-`manifest.json` (`0.6.0.md`, never `v0.6.0`).
+Two files per release, both complete release bodies:
 
-The release workflow uses the file as the plugin draft body and prepends it to
-the `runner-<version>` draft. A missing, empty, or still-template file stops
-the release before any draft exists.
+- `<version>.md` for the plugin release.
+- `runner-<version>.md` for the optional `runner-<version>` release.
 
-`npm version <version>` copies `TEMPLATE.md` to `<version>.md` and stages it
-with the manifest and `versions.json` bump. Fill it in and commit it before
-tagging.
+Names match the tag exactly, with no `v` prefix. The release workflow uses each
+file as its draft body and fails when either file is missing, empty, or still
+contains the template marker.
+
+`npm version <version>` copies `TEMPLATE.md` and `TEMPLATE-runner.md` to those
+two files (replacing `{{version}}` in the runner one) and stages them with the
+manifest and `versions.json` bump. Fill both in and commit them before tagging.
