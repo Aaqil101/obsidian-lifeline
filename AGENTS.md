@@ -222,7 +222,7 @@ Type-checks the whole project, bundles `headless/` into `dist/lifeline-sync.cjs`
       App.xaml.cs
       Theme.xaml            # palette and button styles
       TrayHost.cs           # tray icon, minute tick, menu, gate, pause, windows
-      DarkMenuRenderer.cs   # dark tray menu palette and glyph images
+      DarkMenuRenderer.cs   # dark tray menu palette and hover
       Runner.cs             # hidden runner commands, UTF-8 output
       CardData.cs           # flat status --card parser
       StatusCardWindow.xaml # the flyout
