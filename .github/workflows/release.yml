@@ -69,6 +69,23 @@ jobs:
               run: |
                   [ -f styles.css ] && echo "exists=true" >> "$GITHUB_OUTPUT" || echo "exists=false" >> "$GITHUB_OUTPUT"
 
+            - name: Check the changelog
+              run: |
+                  tag="${GITHUB_REF#refs/tags/}"
+                  version=$(node -p "require('./manifest.json').version")
+                  if [ "$tag" != "$version" ]; then
+                    echo "::error::Tag $tag does not match manifest version $version"
+                    exit 1
+                  fi
+                  if [ ! -s "changelog/$tag.md" ]; then
+                    echo "::error::Missing or empty changelog/$tag.md"
+                    exit 1
+                  fi
+                  if grep -q '<!-- fill in before tagging -->' "changelog/$tag.md"; then
+                    echo "::error::changelog/$tag.md still has the template marker"
+                    exit 1
+                  fi
+
             - name: Download the runner setup
               uses: actions/download-artifact@v4
               with:
@@ -102,6 +119,7 @@ jobs:
                   gh release create "$tag" \
                     --title="$tag" \
                     --draft \
+                    --notes-file "changelog/$tag.md" \
                     main.js manifest.json ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }}
 
             - name: Publish the runner release
@@ -111,7 +129,9 @@ jobs:
                   version=$(node -p "require('./manifest.json').version")
                   tag="runner-$version"
 
-                  cat > runner-notes.md <<EOF
+                  cat "changelog/$version.md" > runner-notes.md
+                  printf '\n---\n\n' >> runner-notes.md
+                  cat >> runner-notes.md <<EOF
                   Optional Windows background runner for Lifeline $version.
 
                   - Install the Lifeline $version plugin first.
