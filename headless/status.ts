@@ -170,6 +170,60 @@ export function formatTray(status: RunnerStatus): string {
 	return [first, next, warning || obsidian].join('\n');
 }
 
+/** Collapse anything that could break one `key=value` line. */
+function oneLine(value: string): string {
+	return value.replace(/\s+/g, ' ').trim().slice(0, 200);
+}
+
+/** The vault's folder name, for the card header. Never the full path. */
+function vaultName(path: string): string {
+	const parts = path.split(/[\\/]+/).filter(Boolean);
+	return parts[parts.length - 1] ?? '';
+}
+
+/**
+ * Flat `key=value` lines for the tray host's status card.
+ *
+ * The host draws the card, so it needs fields rather than sentences: no JSON
+ * parser in the host, no display formatting that only the card would use.
+ * Every value is a single line, and an absent value is an empty string.
+ */
+export function formatCard(status: RunnerStatus): string {
+	const last = status.lastSync;
+	const now = Date.now();
+	const dueAt = status.dueAt ?? now;
+	const remaining = Math.max(0, dueAt - now);
+	const obsidian = !status.obsidianRunning
+		? 'off'
+		: status.pluginRunning
+			? 'covered'
+			: 'on';
+	const rows: Array<[string, string | number]> = [
+		['lastStatus', last ? last.status : 'never'],
+		['lastClock', last ? formatClock(last.at) : ''],
+		['channels', last ? last.channels : 0],
+		['playlists', last ? last.playlists : 0],
+		['videos', last ? last.videos : 0],
+		['errorSummary', last?.errorSummary ?? ''],
+		['nextAt', dueAt],
+		['nextClock', formatClock(dueAt)],
+		['remainingMs', remaining],
+		['due', status.due ? 1 : 0],
+		['intervalMinutes', status.intervalMinutes],
+		['obsidian', obsidian],
+		['lock', status.lock ? status.lock.owner : 'free'],
+		['backoffUntil', status.backoffUntil ?? 0],
+		['backoffClock', status.backoffUntil ? formatClock(status.backoffUntil) : ''],
+		['backoffFailures', status.backoffFailures],
+		['stateError', status.stateError ?? ''],
+		['runnerVersion', status.version],
+		['pluginVersion', status.pluginVersion],
+		['versionMismatch', status.version !== status.pluginVersion ? 1 : 0],
+		['vault', vaultName(status.vaultPath)],
+	];
+	return rows.map(([key, value]) => `${key}=${oneLine(String(value))}`).join('\n');
+}
+
 /** Stable machine shape for scripts and the tray if it ever needs fields. */
 export function statusJson(status: RunnerStatus): string {
 	return JSON.stringify(status, null, 2);

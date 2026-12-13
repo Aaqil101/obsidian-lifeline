@@ -4,7 +4,7 @@
  *   login    one-time OAuth + DPAPI setup, terminal only
  *   sync     run the shared engine when due (or --force)
  *   gate     report whether a sync would start, and why
- *   status   read-only report, --json or --tray
+ *   status   read-only report, --json, --tray, or --card
  *   check    validate the vault, plugin folder, version, credentials, state
  *
  * Exit codes: 0 ok or skipped, 1 sync failed, 2 configuration or check failed.
@@ -37,7 +37,7 @@ import { setNoticeSink } from './obsidianShim';
 import { writeOut } from './output';
 import { isLifelineLoaded } from './pluginState';
 import { isObsidianRunning } from './process';
-import { collectStatus, formatStatus, formatTray, obsidianText, statusJson } from './status';
+import { collectStatus, formatCard, formatStatus, formatTray, obsidianText, statusJson } from './status';
 import { FsVault } from './fsVault';
 import { clearFailures, readRunnerState, recordFailure } from './runnerState';
 
@@ -52,6 +52,7 @@ interface Args {
 	force: boolean;
 	json: boolean;
 	tray: boolean;
+	card: boolean;
 	help: boolean;
 }
 
@@ -63,7 +64,8 @@ Usage:
                                          Connect Google once (terminal only)
   lifeline-sync sync [--force]           Sync now if due
   lifeline-sync gate                     Report whether a sync would start
-  lifeline-sync status [--json|--tray]   Show last run, due time, lock
+  lifeline-sync status [--json|--tray|--card]
+                                         Show last run, due time, lock
   lifeline-sync check                    Validate setup without the network
 
 Login finds the plugin in any config folder; pass --plugin-dir when it cannot.
@@ -81,12 +83,14 @@ function parseArgs(argv: string[]): Args {
 	let force = false;
 	let json = false;
 	let tray = false;
+	let card = false;
 	let help = false;
 	for (let index = 0; index < rest.length; index += 1) {
 		const arg = rest[index] ?? '';
 		if (arg === '--force') force = true;
 		else if (arg === '--json') json = true;
 		else if (arg === '--tray') tray = true;
+		else if (arg === '--card') card = true;
 		else if (arg === '--vault') {
 			vault = rest[index + 1];
 			index += 1;
@@ -103,7 +107,7 @@ function parseArgs(argv: string[]): Args {
 			throw new ConfigError(`Unknown option: ${arg}`);
 		}
 	}
-	return { command, vault, pluginDir, force, json, tray, help };
+	return { command, vault, pluginDir, force, json, tray, card, help };
 }
 
 function errorText(err: unknown): string {
@@ -114,6 +118,7 @@ async function runStatus(config: RunnerConfig, args: Args): Promise<number> {
 	const status = await collectStatus(config, VERSION);
 	if (args.json) writeOut(statusJson(status));
 	else if (args.tray) writeOut(formatTray(status));
+	else if (args.card) writeOut(formatCard(status));
 	else writeOut(formatStatus(status).join('\n'));
 	return 0;
 }
